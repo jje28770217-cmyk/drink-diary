@@ -86,6 +86,7 @@
       case 'shareInvite': shareInvite(); break;
       case 'obSkip': lsSet(SKIP_KEY, '1'); render(); root.scrollTo(0, 0); break;
       case 'obDone': store.setProfile({ onboarded: true }); lsSet(OB_KEY, '1'); S.tab = 'cal'; render(); root.scrollTo(0, 0); handleInvite(); break;
+      case 'printPdf': toast('인쇄 창이 열리면 "PDF로 저장"을 선택하세요'); root.setTimeout(() => root.print(), 350); break;
       case 'scalePick': openSheet(views.scaleSheet()); break;
       case 'scale': { const z = parseFloat(v); if (!SCALES.includes(z)) break; lsSet(SCALE_KEY, String(z)); applyScale(); const open = !$('#sheetWrap').hidden; render(); if (open) openSheet(views.scaleSheet()); break; }
       case 'theme': lsSet(THEME_KEY, v); applyTheme(); render(); break;
@@ -173,15 +174,28 @@
   doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'hidden' && store) store.flush(); });
   root.addEventListener('pagehide', () => { if (store) store.flush(); });
 
-  /* ---------- 화면 테마 (시스템 / 라이트 / 다크) ---------- */
+  /* ---------- 화면 테마 (라이트 / 다크, 기기별 저장. 처음·저장 안 됨 = 라이트) ---------- */
   const THEME_KEY = 'drinkBalance.theme';
-  const getTheme = () => { const t = lsGet(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'system'; };
+  const getTheme = () => lsGet(THEME_KEY) === 'dark' ? 'dark' : 'light';
   function applyTheme() {
-    const t = getTheme(), sysDark = !!(root.matchMedia && root.matchMedia('(prefers-color-scheme: dark)').matches), dark = t === 'dark' || (t === 'system' && sysDark);
+    const dark = getTheme() === 'dark';
     doc.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     const m = doc.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', dark ? '#0e1511' : '#f3fcf3');
   }
-  try { root.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (getTheme() === 'system') { applyTheme(); if (views) render(); } }); } catch (e) { /* 구형 브라우저 */ }
+
+  /* ---------- 화면 PDF 저장: 브라우저 인쇄("PDF로 저장")를 씀. 인쇄 중에는 다크 모드여도 밝게, 크기는 100%로 ---------- */
+  let wasDark = false, printing = false;   // printing: 인쇄 이벤트가 겹쳐 와도 처음 상태를 지키기 위한 표시
+  root.addEventListener('beforeprint', () => {
+    if (printing) return; printing = true;
+    wasDark = doc.documentElement.getAttribute('data-theme') === 'dark';
+    if (wasDark) { doc.documentElement.setAttribute('data-theme', 'light'); if (S.tab === 'stats' && views) render(); }   // 통계의 선 그래프 색은 그릴 때 정해지므로 다시 그림
+    doc.body.setAttribute('data-print-date', calc.todayS());
+  });
+  root.addEventListener('afterprint', () => {
+    if (!printing) return; printing = false;
+    doc.body.removeAttribute('data-print-date');
+    if (wasDark) { applyTheme(); if (S.tab === 'stats' && views) render(); wasDark = false; }
+  });
 
   /* ---------- 화면 크기 (0.9 / 1 / 1.15 / 1.3 배, 기기별 저장) ---------- */
   const SCALE_KEY = 'drinkBalance.scale', SCALES = [0.9, 1, 1.15, 1.3];

@@ -35,7 +35,7 @@
     const { niceDate, r1, r2, fmtQty, qtyLabel, TYPE_LABEL } = calc;
     const catOf = p => p.cat === 'custom' ? 'etc' : p.cat;
     const srcList = list => list.map(x => `${esc(x.org)}, ${esc(x.title)} (${esc(x.year)}) ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문</a>` : ''}`).join('<br>');
-    const topbar = () => `<header class="topbar"><span class="brand">드링크 밸런스</span><div class="tb-right">${ctx.cloud && ctx.cloud.configured && ctx.cloud.loggedIn ? '<button class="pill ghost sm" data-act="friendsTab">👥 친구</button>' : ''}<button class="size-btn" data-act="scalePick" aria-label="화면 크기 조절" title="화면 크기 조절">가</button></div></header>`;
+    const topbar = () => `<header class="topbar"><span class="brand">드링크 밸런스</span><div class="tb-right">${ctx.cloud && ctx.cloud.configured && ctx.cloud.loggedIn ? '<button class="pill ghost sm" data-act="friendsTab">👥 친구</button>' : ''}<button class="size-btn pdf-btn" data-act="printPdf" aria-label="지금 화면을 PDF로 저장" title="지금 화면을 PDF로 저장">PDF</button><button class="size-btn" data-act="scalePick" aria-label="화면 크기 조절" title="화면 크기 조절">가</button></div></header>`;
     const monthRange = ym => { const [y, m] = ym.split('-').map(Number); return { from: `${y}-${calc.pad(m)}-01`, to: calc.fmt(new Date(y, m, 0)) }; };
     const STATUS_LABEL = { ok: '기준 이내', warn: '경고', sober: '금주', none: '기록 없음' };
 
@@ -357,8 +357,8 @@
       const pf = store.profile, info = ctx.storageInfo();
       return `${topbar()}<div class="page-head"><div><h1>설정</h1></div></div>
         ${accountCard()}
-        <section class="card"><h3 class="card-h">화면 테마</h3><div class="note">이 기기에서만 적용돼요. '시스템'은 휴대폰·PC의 다크 모드 설정을 따라가요.</div>
-          <div class="chips">${[['system', '시스템'], ['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button class="chip ${ctx.theme() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
+        <section class="card"><h3 class="card-h">화면 테마</h3><div class="note">이 기기에서만 적용돼요.</div>
+          <div class="chips">${[['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button class="chip ${ctx.theme() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
           <div class="note mt12">화면 크기 (우측 상단 "가" 버튼으로도 바꿀 수 있어요)</div>${scaleChips()}</section>
         <section class="card"><h3 class="card-h">내 정보 <small>건강 기준 선택용</small></h3><div class="note">${ctx.cloud && ctx.cloud.loggedIn ? '이 정보는 내 계정(클라우드)에 저장됩니다. <b>친구에게는 성별 설정만 보이고, 나이·임신 설정은 공유되지 않습니다.</b>' : '이 정보는 이 기기(또는 내 서버)에만 저장되며 외부로 전송되지 않습니다.'} 선택하지 않으면 더 낮은(보수적인) 기준을 사용합니다.</div>
           <div class="field"><span>성별</span><div class="chips">${[['unset', '선택 안 함'], ['female', '여성'], ['male', '남성']].map(([k, n]) => `<button class="chip ${pf.sex === k ? 'on' : ''}" data-act="sex" data-v="${k}">${n}</button>`).join('')}</div></div>

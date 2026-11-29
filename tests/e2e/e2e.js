@@ -143,20 +143,17 @@ async function scenario(b, url, label, expectRemote) {
     ok('다른 탭에서 기록하기를 누르면 오늘로 시작', (await b.eval(`DB.app.S.recDate`)) === today);
     await b.eval(`DB.app.store.deleteEntry('${d3}', DB.app.store.entriesOf('${d3}').slice(-1)[0].id); DB.app.store.deleteEntry('${d2}', DB.app.store.entriesOf('${d2}').slice(-1)[0].id); DB.app.store.deleteEntry('${d6}', DB.app.store.entriesOf('${d6}').slice(-1)[0].id); DB.app.render(); true`);
   }
-  // 10-4) 다크 모드: 설정에서 고르면 즉시 적용·저장되고, 시스템 모드는 OS 설정을 따름
+  // 10-4) 다크 모드: 라이트/다크 두 가지. 설정에서 고르면 즉시 적용·저장, 새로고침해도 유지
   {
     const theme = () => b.eval(`document.documentElement.getAttribute('data-theme')`), bg = () => b.eval(`getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()`);
-    await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
-    await b.eval(`c('[data-act=tab][data-v=set]'); c('[data-act=theme][data-v=light]'); true`);
+    ok('화면 테마는 라이트/다크 두 가지(시스템 없음)', (await b.eval(`c('[data-act=tab][data-v=set]'); [...document.querySelectorAll('[data-act=theme]')].map(e => e.dataset.v).join(',')`)) === 'light,dark');
+    await b.eval(`c('[data-act=theme][data-v=light]'); true`);
     const lightBg = await bg(); ok('라이트 선택 → 밝은 배경', (await theme()) === 'light' && /^#f/i.test(lightBg), lightBg);
     await b.eval(`c('[data-act=theme][data-v=dark]'); true`);
     const darkBg = await bg(); ok('다크 선택 → 어두운 배경, 저장됨', (await theme()) === 'dark' && /^#0/i.test(darkBg) && (await b.eval(`localStorage.getItem('drinkBalance.theme')`)) === 'dark', darkBg);
     ok('다크에서 차트·본문 색 변수가 바뀜', (await b.eval(`getComputedStyle(document.documentElement).getPropertyValue('--card').trim()`)) !== '#ffffff');
-    await b.eval(`c('[data-act=theme][data-v=system]'); true`);
-    ok('시스템 모드 + OS 라이트 → 라이트', (await theme()) === 'light');
-    await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); for (let i = 0; i < 20 && (await theme()) !== 'dark'; i++) await sleep(150); // OS 설정 변경 알림을 최대 3초 기다림
-    ok('시스템 모드 + OS 다크 → 다크(자동 따라감)', (await theme()) === 'dark');
-    await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+    await b.eval(`localStorage.setItem('drinkBalance.theme', 'system'); DB.app.render(); true`);
+    ok('예전 "시스템" 저장값은 라이트로 처리', (await b.eval(`document.querySelector('[data-act=theme][data-v=light]').classList.contains('on')`)));
     await b.eval(`c('[data-act=theme][data-v=light]'); c('[data-act=tab][data-v=cal]'); true`);
   }
   // 10-5) 화면 크기: 우측 상단 "가" → 작게/보통/크게/아주 크게
@@ -170,6 +167,17 @@ async function scenario(b, url, label, expectRemote) {
     ok('작게(0.9배)로 줄임', (await zoom()) === '0.9');
     await b.eval(`c('[data-act=scale][data-v="1"]'); c('[data-act=closeSheet]'); true`);
     ok('보통(1배)으로 복귀', (await zoom()) === '1');
+  }
+  // 10-6) 화면 PDF 저장: 상단 "PDF" 버튼 → 인쇄 창(PDF로 저장). 인쇄 중에는 다크여도 밝게, 끝나면 원래대로
+  {
+    await b.eval(`c('[data-act=tab][data-v=cal]'); window.__p = 0; window.print = () => { window.__p++; }; c('[data-act=printPdf]'); true`); await sleep(700);
+    ok('"PDF" 버튼 → 인쇄 창 호출', (await b.eval(`window.__p`)) === 1);
+    await b.eval(`c('[data-act=tab][data-v=set]'); c('[data-act=theme][data-v=dark]'); c('[data-act=tab][data-v=cal]'); window.dispatchEvent(new Event('beforeprint')); true`);
+    ok('인쇄 중: 다크여도 밝은 테마 + 날짜 머리글', (await b.eval(`document.documentElement.getAttribute('data-theme')`)) === 'light' && /^\d{4}-\d{2}-\d{2}$/.test(await b.eval(`document.body.getAttribute('data-print-date')`)));
+    await b.eval(`window.dispatchEvent(new Event('beforeprint')); true`);   // 이벤트가 겹쳐 와도 처음 상태를 유지해야 함
+    await b.eval(`window.dispatchEvent(new Event('afterprint')); true`);
+    ok('인쇄 끝: 다크로 복귀(이벤트 겹침에도)', (await b.eval(`document.documentElement.getAttribute('data-theme')`)) === 'dark' && !(await b.eval(`document.body.hasAttribute('data-print-date')`)));
+    await b.eval(`c('[data-act=tab][data-v=set]'); c('[data-act=theme][data-v=light]'); c('[data-act=tab][data-v=cal]'); true`);
   }
   // 11) 저장 유지: 새로고침 후에도 남아 있는지
   await b.eval(`DB.app.store.flush()`); await sleep(400);
