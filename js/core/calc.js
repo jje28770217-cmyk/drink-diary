@@ -49,6 +49,20 @@
   /** 주소의 ?friend=코드 에서 코드를 꺼냄(영문·숫자 4~16자만 인정, 대문자로). 없으면 null */
   const inviteCode = search => { const m = /[?&]friend=([A-Za-z0-9]{4,16})(?:&|$)/.exec(String(search || '')); return m ? m[1].toUpperCase() : null; };
 
-  const api = { inviteUrl, inviteCode, pad, fmt, parse, addDays, todayS, WD, niceDate, TYPE_LABEL, FRACS, ALCOHOL_DENSITY, gramOf, r1, r2, ukey, isPreset, fmtQty, qtyLabel, sumG, weekSum, streak, aggregate };
+  /** 만 나이. 태어난 해(필수)와 월·일(선택). 월·일이 없으면 해 차이만. 이상한 값은 '' */
+  const ageFrom = (y, m, d, today) => {
+    y = +y; if (!y) return '';
+    const t = parse(today || todayS()); let a = t.getFullYear() - y;
+    if (+m && +d && (t.getMonth() + 1 < +m || (t.getMonth() + 1 === +m && t.getDate() < +d))) a--;
+    return a >= 0 && a <= 120 ? String(a) : '';
+  };
+  /** 날짜 s(YYYY-MM-DD)가 생일(월·일)인가. 2/29생은 평년에 2/28로 표시 */
+  const isBirthday = (s, m, d) => {
+    m = +m; d = +d; if (!m || !d || !s) return false;
+    const [y, mm, dd] = s.split('-').map(Number); if (mm !== m) return false; if (dd === d) return true;
+    return m === 2 && d === 29 && dd === 28 && !((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0);
+  };
+
+  const api = { ageFrom, isBirthday, inviteUrl, inviteCode, pad, fmt, parse, addDays, todayS, WD, niceDate, TYPE_LABEL, FRACS, ALCOHOL_DENSITY, gramOf, r1, r2, ukey, isPreset, fmtQty, qtyLabel, sumG, weekSum, streak, aggregate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.DB = root.DB || {}).calc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

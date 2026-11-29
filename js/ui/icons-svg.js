@@ -223,10 +223,19 @@
   const baseId = id => id.replace(/-(bottle|glass|can)$/, '');
 
   let uid = 0;
+  /** 직접 추가한 술의 임시 그림: id 가 custom~병|캔|잔~색상(0~359)~이름앞글자 형식이면 색과 글자를 바꿔 자동 생성 */
+  const hsl = (h, s, l) => { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+  const DYN = /^custom~(bottle|can|glass)~(\d{1,3})~([가-힣A-Za-z0-9 ]{0,6})$/;
+  function dynSpec(t, hue) {
+    const main = hsl(hue % 360, 55, 36), mid = hsl(hue % 360, 45, 62), light = hsl(hue % 360, 50, 90), D = { stroke: '#8fa0c0', empty: '#eef3fb', liq: '#f2c14e', cap: '#7b8aa8', label: '#ffffff', accent: '#9a86e8', band: '#ffffff' };
+    if (t === 'can') return { shape: 'can', p: Object.assign({}, D, { empty: light, stroke: mid, liq: mid, band: main, accent: '#ffffff', tc: '#ffffff' }) };
+    if (t === 'glass') return { shape: 'tumbler', p: Object.assign({}, D, { empty: '#f6f6f6', stroke: mid, liq: mid, ice: false }) };
+    return { shape: 'soju', p: Object.assign({}, D, { empty: light, stroke: mid, liq: mid, cap: main, label: '#ffffff', accent: main, tc: main }) };
+  }
   function drinkIcon(id, fill, opt) {
     opt = opt || {};
-    const sp = SPECS[id] || SPECS['custom-bottle'], p = sp.p, k = 'di' + (++uid);
-    const tx = TEXT[baseId(id)] || ['', ''];
+    const dyn = DYN.exec(id), sp = dyn ? dynSpec(dyn[1], +dyn[2]) : (SPECS[id] || SPECS['custom-bottle']), p = sp.p, k = 'di' + (++uid);
+    const tx = dyn ? [dyn[3].trim(), ''] : (TEXT[baseId(id)] || ['', '']);
     const d = SHAPES[sp.shape](p, tx, k);
     fill = Math.max(0, Math.min(1, fill == null ? 1 : fill));
     const y = d.bot - (d.bot - d.top) * fill;

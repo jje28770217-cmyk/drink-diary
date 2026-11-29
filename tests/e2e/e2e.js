@@ -31,6 +31,11 @@ async function scenario(b, url, label, expectRemote) {
   await b.eval(`c('[data-act=closeSheet]'); c('.day-card [data-act=editEntry]'); c('[data-act=qty][data-v="1"]'); c('#saveBtn'); true`);
   const warnTxt = await b.eval(`txt('#sheet')`);
   ok('수정 후 하루 기준 초과 → 경고 시트(이유·누적 횟수·권장 행동·출처)', !document_hidden(await b.eval(`document.getElementById('sheetWrap').hidden`)) && /경고가 발생한 이유/.test(warnTxt) && /판단 기준·출처 보기/.test(warnTxt) && /이번 달 경고/.test(warnTxt) && /지금 권장하는 행동/.test(warnTxt));
+  {
+    await sleep(700);   // 시트가 올라오는 애니메이션이 끝난 뒤에 측정
+    const r = JSON.parse(await b.eval(`(() => { const s = document.getElementById('sheet'); s.scrollTop = 0; const e = s.querySelector('.sheet-foot [data-act=closeSheet]'); if (!e) return 'null'; const r = e.getBoundingClientRect(); return JSON.stringify({ top: r.top, bottom: r.bottom, h: innerHeight, scrollable: s.scrollHeight > s.clientHeight }); })()`));
+    ok('경고 시트: 스크롤을 내리지 않아도 "확인했어요" 버튼이 화면 안에 바로 보임', r && r.top >= 0 && r.bottom <= r.h + 1, JSON.stringify(r));
+  }
   await b.eval(`c('[data-act=closeSheet]'); true`);
   ok('캘린더 경고 표시(빨간 점)', await b.eval(`!!document.querySelector('.cell.today.st-warn .dk i.dot.warn')`));
   // 5) 삭제
@@ -69,6 +74,13 @@ async function scenario(b, url, label, expectRemote) {
   await b.eval(`c('[data-act=tab][data-v=rec]'); c('[data-act=cat][data-v=all]'); true`);
   ok('소주 구역에 새로(3종)가 기본으로 보임', await b.eval(`['saero', 'saero-apricot', 'saero-daerae'].every(id => !!document.querySelector('#app [data-act=pick][data-v=' + id + ']'))`));
   await b.eval(`c('[data-act=tab][data-v=cal]'); true`);
+  // 6-4) 도수·용량 영구 저장: 복분자주에 도수 15%·375mL 입력 → 다음에 들어와도 그대로(새로고침 뒤에도)
+  await b.eval(`c('[data-act=tab][data-v=rec]'); c('[data-act=cat][data-v=all]'); c('[data-act=pick][data-v=bokbunja]'); true`);
+  ok('복분자주: 처음엔 도수·용량이 비어 있음', (await b.eval(`document.getElementById('abvIn').value`)) === '' && (await b.eval(`document.getElementById('mlIn').value`)) === '');
+  await b.eval(`window.setIn = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; setIn('abvIn', '15'); setIn('mlIn', '375'); c('[data-act=qty][data-v="1"]'); c('#saveBtn'); true`); await sleep(400);
+  await b.eval(`c('[data-act=tab][data-v=rec]'); c('[data-act=cat][data-v=etc]'); c('[data-act=pick][data-v=bokbunja]'); true`);
+  ok('다시 들어오면 저장한 도수·용량이 보임(자동 저장 안내 포함)', (await b.eval(`document.getElementById('abvIn').value`)) === '15' && (await b.eval(`document.getElementById('mlIn').value`)) === '375' && /자동 저장/.test(await b.eval(`txt('#amount')`)));
+  await b.eval(`c('[data-act=closeAmount]'); DB.app.store.flush(); true`);
   // 7) 검색 + 이미지 파일 연결
   await b.eval(`c('[data-act=tab][data-v=rec]'); const q=document.getElementById('q'); q.value='새로'; q.dispatchEvent(new Event('input',{bubbles:true})); true`);
   const names = await b.eval(`JSON.stringify([...document.querySelectorAll('.pcard .nm')].map(x=>x.textContent))`);
@@ -179,12 +191,33 @@ async function scenario(b, url, label, expectRemote) {
     ok('인쇄 끝: 다크로 복귀(이벤트 겹침에도)', (await b.eval(`document.documentElement.getAttribute('data-theme')`)) === 'dark' && !(await b.eval(`document.body.hasAttribute('data-print-date')`)));
     await b.eval(`c('[data-act=tab][data-v=set]'); c('[data-act=theme][data-v=light]'); c('[data-act=tab][data-v=cal]'); true`);
   }
+  // 10-7) 생년월일: 년도·월·일 선택 → 나이 계산, 생일에는 캘린더에 🎂와 체크
+  {
+    const td = await b.eval(`DB.calc.todayS()`), [ty, tm, tdd] = td.split('-').map(Number);
+    await b.eval(`c('[data-act=tab][data-v=set]'); true`);
+    ok('생년월일 선택 칸(년도·월·일), 예전 나이 입력칸은 없음', (await b.eval(`!!document.getElementById('birthY') && !!document.getElementById('birthM') && !!document.getElementById('birthD') && !document.getElementById('ageIn')`)) && (await b.eval(`document.getElementById('birthY').options.length > 100`)));
+    await b.eval(`window.setSel = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }; setSel('birthY', '${ty - 30}'); true`);
+    ok('년도만 고르면 나이 계산', (await b.eval(`DB.app.store.profile.age`)) === '30' && /만 30세/.test(await b.eval(`txt('#app')`)));
+    await b.eval(` setSel('birthM', '${tm}'); setSel('birthD', '${tdd}'); true`);
+    ok('오늘이 생일이면 캘린더 칸에 🎂, 날짜 카드에 생일 체크', (await b.eval(`c('[data-act=tab][data-v=cal]'); c('[data-act=day][data-v="${td}"]'); !!document.querySelector('.cell.today .bd')`)) && /생일이에요/.test(await b.eval(`txt('.day-card')`)) && (await b.eval(`!!document.querySelector('.day-card .bd-chk')`)));
+    await b.eval(` c('[data-act=tab][data-v=set]'); setSel('birthM', ''); setSel('birthD', ''); setSel('birthY', ''); c('[data-act=tab][data-v=cal]'); true`);
+    ok('생일을 지우면 표시도 사라짐', !(await b.eval(`!!document.querySelector('.cell .bd')`)));
+  }
   // 11) 저장 유지: 새로고침 후에도 남아 있는지
   await b.eval(`DB.app.store.flush()`); await sleep(400);
   const before = await b.eval(`DB.app.store.entriesOf(DB.calc.todayS()).length`);
   await b.goto(url); for (let i = 0; i < 40; i++) { if (await b.eval('!!(window.DB && DB.app)')) break; await sleep(150); }
   const after = await b.eval(`DB.app.store.entriesOf(DB.calc.todayS()).length`);
   ok('새로고침 후 기록 유지', before > 0 && before === after, before + '→' + after);
+  await sleep(300);
+  await b.eval(`window.c=s=>{const e=document.querySelector(s);if(!e)throw new Error('missing '+s);e.click();return true};window.txt=s=>(document.querySelector(s)||{}).innerText||'';DB.app.S.tab='cal';true`);   // 새로고침으로 사라진 도우미 다시 정의
+  await b.eval(`c('[data-act=tab][data-v=rec]'); c('[data-act=cat][data-v=all]'); true`);
+  ok('새로고침 뒤에도 직접 추가한 술(내 수제맥주)이 "내가 추가한 술"에 보임', /내가 추가한 술/.test(await b.eval(`txt('#app')`)) && /내 수제맥주/.test(await b.eval(`txt('#app')`)));
+  await b.eval(`c('[data-act=cat][data-v=etc]'); true`);
+  ok('고른 종류(기본 "기타") 탭에도 직접 추가한 술이 보임', /내 수제맥주/.test(await b.eval(`txt('#app')`)));
+  await b.eval(`c('[data-act=cat][data-v=etc]'); c('[data-act=pick][data-v=bokbunja]'); true`);
+  ok('새로고침 뒤에도 복분자주 도수 15·용량 375 유지', (await b.eval(`document.getElementById('abvIn').value`)) === '15' && (await b.eval(`document.getElementById('mlIn').value`)) === '375');
+  await b.eval(`c('[data-act=closeAmount]'); c('[data-act=tab][data-v=cal]'); true`);
   await sleep(500);
   const pAfter = await b.eval(`DB.app.store.photosOf(DB.calc.todayS()).length`);
   const pLoad = await b.eval(`(async () => { const ids = DB.app.store.photosOf(DB.calc.todayS()); const us = await Promise.all(ids.map(i => DB.photos.url(i))); return us.filter(Boolean).length; })()`);

@@ -70,6 +70,7 @@
             <div class="mini"><button class="mini-btn" data-act="editEntry" data-v="${s}|${e.id}" aria-label="수정">${I.edit}</button><button class="mini-btn danger" data-act="delEntry" data-v="${s}|${e.id}" aria-label="삭제">${I.trash}</button></div></div>`).join('')}`;
       } else body = `<div class="empty tight">${st === 'sober' ? (d.sober ? '금주일로 기록했어요.' : '기록이 없는 날이라 자동으로 금주일로 처리돼요. 마셨다면 "기록 추가"로 남겨 주세요.') : s === calc.todayS() ? '오늘은 아직 기록이 없어요. 안 마시고 하루가 지나면 자동으로 금주일이 돼요.' : s > calc.todayS() ? '아직 오지 않은 날이에요.' : '첫 기록 전의 날이라 집계하지 않아요.'}</div>`;
       return `<section class="card day-card"><div class="day-head"><span class="round">${I.day}</span><div class="sp"><h3>${niceDate(s)}</h3>${d.memo ? `<small>${esc(d.memo)}</small>` : ''}</div><span class="pill st-${st}">${STATUS_LABEL[st]}</span></div>
+        ${calc.isBirthday(s, store.profile.birthMonth, store.profile.birthDay) ? '<div class="bd-card"><span class="bd-ic">🎂</span><b>생일이에요</b><span class="bd-chk" aria-label="생일 체크">✓</span><small>생일 축하해요!</small></div>' : ''}
         ${body}
         ${photoBlock(s)}
         <div class="btn-row"><button class="btn soft" data-act="addTo" data-v="${s}">${I.plus}기록 추가</button>
@@ -93,8 +94,9 @@
       for (let i = 0; i < first.getDay(); i++) cells += '<span class="cell out"></span>';
       for (let d = 1; d <= last; d++) {
         const s = `${y}-${calc.pad(mo)}-${calc.pad(d)}`, st = store.dayStatus(s);
+        const bday = calc.isBirthday(s, store.profile.birthMonth, store.profile.birthDay);
         const mk = st === 'sober' ? `<span class="mk sober">${I.check}</span>` : (st === 'ok' || st === 'warn') ? miniDrinks(s, st) : '';
-        cells += `<button class="cell st-${st} ${s === today ? 'today' : ''} ${s === S.sel ? 'sel' : ''}" data-act="day" data-v="${s}" aria-label="${niceDate(s)} ${STATUS_LABEL[st]}"><span class="d">${d}</span>${mk}</button>`;
+        cells += `<button class="cell st-${st} ${s === today ? 'today' : ''} ${s === S.sel ? 'sel' : ''}" data-act="day" data-v="${s}" aria-label="${niceDate(s)} ${STATUS_LABEL[st]}${bday ? ' 생일' : ''}"><span class="d">${d}</span>${bday ? '<span class="bd" title="생일">🎂</span>' : ''}${mk}</button>`;
       }
       return `${topbar()}
         <div class="cal-head"><h2>${y}년 ${mo}월</h2><button class="icon-btn" data-act="mon" data-v="-1" aria-label="이전 달">${I.prev}</button><button class="icon-btn" data-act="mon" data-v="1" aria-label="다음 달">${I.next}</button><span class="sp"></span><button class="pill ghost" data-act="monToday">● 오늘</button></div>
@@ -147,7 +149,7 @@
         body = `<div class="pgrid c3">${all.filter(p => catOf(p) === S.cat).map(pcard).join('')}</div>`;
       } else {
         const fav = store.fav.map(store.getProduct).filter(Boolean), rc = store.recent.map(store.getProduct).filter(Boolean).slice(0, 4);
-        body = sec('★ 즐겨찾기', fav.slice(0, 8), '') + sec('최근 기록', rc, '');
+        body = sec('★ 즐겨찾기', fav.slice(0, 8), '') + sec('최근 기록', rc, '') + sec('✨ 내가 추가한 술', all.filter(p => p.custom).slice(0, 8), '');
         CATS.slice(1).forEach(([k, n]) => { body += sec(`${CAT_EMOJI[k] || ''} ${n}`, all.filter(p => catOf(p) === k).slice(0, k === 'soju' ? 8 : 4), k); });   // 소주는 새로·진로 등이 바로 보이도록 8개(2줄), 나머지는 4개
       }
       const es = store.entriesOf(S.recDate), g = store.gOf(S.recDate);
@@ -214,7 +216,7 @@
         ${t === 'ml' ? '' : `<div class="tiles">${tiles}</div>`}
         <div class="stepper"><button data-act="step" data-v="-${step}" aria-label="줄이기">−</button><div class="val" id="val">${live.val}</div><button data-act="step" data-v="${step}" aria-label="늘리기">＋</button></div>
         ${t === 'ml' ? `<label class="field"><span>마신 양 (mL) 직접 입력</span><input id="qtyIn" inputmode="decimal" value="${dr.qty}"></label>` : (dr.customMode ? `<label class="field"><span>마신 양 (${TYPE_LABEL[t]}) 직접 입력</span><input id="qtyIn" inputmode="decimal" value="${r2(dr.qty)}"></label>` : '')}
-        <label class="chk"><input type="checkbox" id="saveDef" ${dr.saveDef ? 'checked' : ''}> 입력한 도수·용량을 이 제품 기본값으로 저장</label>
+        <div class="note save-note">✓ 입력한 도수·용량은 이 제품의 기본값으로 <b>자동 저장</b>돼요. 다음에 들어오면 그대로 보여요.</div>
         <div class="tip">${I.info}<p>${esc(GUIDE.SAFE_NOTE)} 이 앱의 안내는 참고용이며 진단이 아닙니다.</p></div></div></div>
       </div>
       <div class="foot"><button class="btn" data-act="saveEntry" id="saveBtn">${live.btn}</button></div>`;
@@ -254,7 +256,8 @@
           <ul class="crit">${a.reasons.filter(r => r.basis).map(r => `<li>${esc(r.basis)}</li>`).join('')}<li>경고 횟수 단계(이번 달 2회·4회, 올해 12회)는 앱 자체 규칙이며 공식 기준이 아닙니다. 위험 설명의 출처: ${esc(GUIDE.RISK_SRC)}</li></ul>
           <div class="src">${srcList(GUIDE.SOURCES)}</div>
           <h4 class="h-sm">참고 논문</h4><ul class="papers">${Object.keys(GUIDE.PAPERS).map(k => { const p = GUIDE.PAPERS[k]; return `<li><b>${esc(p.short)}</b> — ${esc(p.find)}<br><span class="sub">${esc(p.cite)} <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">원문</a></span></li>`; }).join('')}</ul><div class="sub">${esc(GUIDE.PAPER_NOTE)}</div></details>
-        <div class="disc">${esc(GUIDE.DISCLAIMER)}</div><button class="btn ghost mt12" data-act="closeSheet">확인했어요</button>`;
+        <div class="disc">${esc(GUIDE.DISCLAIMER)}</div>
+        <div class="sheet-foot"><button class="btn block" data-act="closeSheet">확인했어요</button></div>`;
     }
     function custom() {
       return `<h2>제품 직접 추가</h2><div class="note">목록에 없는 제품의 이름, 용량, 도수를 입력해 주세요. 값은 이 기기(또는 내 서버)에만 저장됩니다.</div>
@@ -360,9 +363,9 @@
         <section class="card"><h3 class="card-h">화면 테마</h3><div class="note">이 기기에서만 적용돼요.</div>
           <div class="chips">${[['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button class="chip ${ctx.theme() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
           <div class="note mt12">화면 크기 (우측 상단 "가" 버튼으로도 바꿀 수 있어요)</div>${scaleChips()}</section>
-        <section class="card"><h3 class="card-h">내 정보 <small>건강 기준 선택용</small></h3><div class="note">${ctx.cloud && ctx.cloud.loggedIn ? '이 정보는 내 계정(클라우드)에 저장됩니다. <b>친구에게는 성별 설정만 보이고, 나이·임신 설정은 공유되지 않습니다.</b>' : '이 정보는 이 기기(또는 내 서버)에만 저장되며 외부로 전송되지 않습니다.'} 선택하지 않으면 더 낮은(보수적인) 기준을 사용합니다.</div>
+        <section class="card"><h3 class="card-h">내 정보 <small>건강 기준 선택용</small></h3><div class="note">${ctx.cloud && ctx.cloud.loggedIn ? '이 정보는 내 계정(클라우드)에 저장됩니다. <b>친구에게는 성별 설정만 보이고, 나이·생일·임신 설정은 공유되지 않습니다.</b>' : '이 정보는 이 기기(또는 내 서버)에만 저장되며 외부로 전송되지 않습니다.'} 선택하지 않으면 더 낮은(보수적인) 기준을 사용합니다.</div>
           <div class="field"><span>성별</span><div class="chips">${[['unset', '선택 안 함'], ['female', '여성'], ['male', '남성']].map(([k, n]) => `<button class="chip ${pf.sex === k ? 'on' : ''}" data-act="sex" data-v="${k}">${n}</button>`).join('')}</div></div>
-          <label class="field"><span>나이 (선택)</span><input id="ageIn" inputmode="numeric" value="${esc(pf.age)}" placeholder="예: 34"></label>
+          ${birthFields(pf)}
           <label class="chk"><input type="checkbox" id="pregIn" ${pf.pregnant ? 'checked' : ''}> 임신 중이거나 임신을 계획 중입니다</label></section>
         <section class="card"><h3 class="card-h">주간 목표 <small>비워 두면 목표 없음</small></h3><div class="note">이번 주(일~토) 기준으로 캘린더에 진행 막대가 나와요. 숫자는 내가 정하는 값이에요.</div>
           <div class="two"><label class="field"><span>음주일 (일/주, 0~7)</span><input id="goalDays" inputmode="numeric" value="${store.goals.weekDays == null ? '' : store.goals.weekDays}" placeholder="예: 2"></label>
@@ -380,6 +383,17 @@
     const scaleChips = () => `<div class="scale-row">${SCALES.map(([v, n], i) => `<button class="scale-opt ${ctx.scale() === v ? 'on' : ''}" data-act="scale" data-v="${v}"><span class="sz" style="font-size:${13 + i * 4}px">가</span><small>${n}</small></button>`).join('')}</div>`;
     const scaleSheet = () => `<h2>화면 크기</h2><div class="sub">글자와 버튼이 함께 커지거나 작아져요. 이 기기에서만 적용돼요.</div>${scaleChips()}<div class="row gap8 mt12"><button class="btn ghost sm" data-act="scale" data-v="1">원래대로</button><button class="btn ghost sm" data-act="closeSheet">닫기</button></div>`;
 
+    /** 생년월일(선택): 년도를 고르면 나이가 계산되고, 월·일까지 고르면 생일이 달력에 🎂로 표시됨 */
+    function birthFields(pf) {
+      const y0 = +calc.todayS().slice(0, 4), opt = (v, cur, label) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${label}</option>`;
+      const years = '<option value="">년도</option>' + Array.from({ length: y0 - 1919 }, (_, i) => y0 - i).map(y => opt(y, pf.birthYear, y + '년')).join('');
+      const months = '<option value="">월</option>' + Array.from({ length: 12 }, (_, i) => i + 1).map(m => opt(m, pf.birthMonth, m + '월')).join('');
+      const days = '<option value="">일</option>' + Array.from({ length: 31 }, (_, i) => i + 1).map(d => opt(d, pf.birthDay, d + '일')).join('');
+      const age = calc.ageFrom(pf.birthYear, pf.birthMonth, pf.birthDay), hasBd = pf.birthMonth && pf.birthDay;
+      const hint = age ? `만 ${age}세${hasBd ? ' · 생일에는 달력에 🎂로 표시돼요' : ' · 월·일까지 고르면 생일이 달력에 표시돼요'}` : (pf.age ? `이전에 입력한 나이: ${esc(pf.age)}세 · 년도를 고르면 바뀌어요` : '년도를 고르면 나이가 계산되고, 월·일까지 고르면 생일이 달력에 🎂로 표시돼요');
+      return `<div class="field"><span>생년월일 (선택)</span><div class="birth-row"><select id="birthY" aria-label="태어난 해">${years}</select><select id="birthM" aria-label="태어난 달">${months}</select><select id="birthD" aria-label="태어난 날">${days}</select></div><small class="sub">${hint}</small></div>`;
+    }
+
     /* ---------- 첫 실행: ① 로그인(선택) → ② 내 정보. 한 번 끝내면 다시 묻지 않음 ---------- */
     function onboard() {
       const pf = store.profile, step = ctx.onboardStep(), inv = ctx.pendingInvite();
@@ -392,9 +406,9 @@
       return `<div class="onboard"><div class="ob-logo">🍃</div><div class="ob-step">${ctx.cloud && ctx.cloud.configured ? '2 / 2' : '시작하기 전에'}</div><h1>내 정보를 알려 주세요</h1>
         <p class="sub">음주 위험 기준(하루·주간 참고 기준)을 나에게 맞추는 데만 써요. 모두 선택이고, 나중에 설정에서 바꿀 수 있어요.</p>
         <div class="field"><span>성별</span><div class="chips">${[['female', '여성'], ['male', '남성'], ['unset', '선택 안 함']].map(([k, n]) => `<button class="chip ${pf.sex === k ? 'on' : ''}" data-act="sex" data-v="${k}">${n}</button>`).join('')}</div></div>
-        <label class="field"><span>나이 (선택)</span><input id="ageIn" inputmode="numeric" value="${esc(pf.age)}" placeholder="예: 34"></label>
+        ${birthFields(pf)}
         ${pf.sex !== 'male' ? `<label class="chk"><input type="checkbox" id="pregIn" ${pf.pregnant ? 'checked' : ''}> 임신 중이거나 임신을 계획 중입니다</label>` : ''}
-        <div class="note">${ctx.cloud && ctx.cloud.loggedIn ? '이 정보는 내 계정에 저장돼요. 친구에게는 성별만 보이고, 나이·임신 정보는 공유되지 않아요.' : '이 정보는 이 기기에만 저장돼요.'}</div>
+        <div class="note">${ctx.cloud && ctx.cloud.loggedIn ? '이 정보는 내 계정에 저장돼요. 친구에게는 성별만 보이고, 나이·생일·임신 정보는 공유되지 않아요.' : '이 정보는 이 기기에만 저장돼요.'}</div>
         <button class="btn block" data-act="obDone">시작하기</button></div>`;
     }
 
@@ -402,7 +416,7 @@
     function accountCard() {
       const c = ctx.cloud;
       if (!c || !c.configured) return '<section class="card"><div class="card-h-row"><h3 class="card-h">친구 추가</h3><button class="plus-btn" data-act="shareInvite" aria-label="친구 초대 링크 보내기" title="친구 초대 링크 보내기">＋</button></div><div class="note">＋ 버튼으로 앱 링크를 친구에게 보낼 수 있어요. 클라우드 연결이 아직 설정되지 않아, 로그인과 친구 기록 보기는 연결 후에 쓸 수 있어요.</div></section>';
-      if (!c.loggedIn) return `<section class="card"><div class="card-h-row"><h3 class="card-h">친구 추가</h3><button class="plus-btn" data-act="shareInvite" aria-label="친구 초대 링크 보내기" title="친구 초대 링크 보내기">＋</button></div><div class="note">＋ 버튼으로 앱 링크를 친구에게 보낼 수 있어요. 로그인하면 기록과 사진이 내 계정(클라우드)에 보관되고, 친구에게 <b>기록·메모·컨디션·사진·성별 설정</b>이 보여요. 임신·나이 설정은 공유되지 않아요. 로그인하지 않으면 지금처럼 이 기기에만 저장돼요.</div>
+      if (!c.loggedIn) return `<section class="card"><div class="card-h-row"><h3 class="card-h">친구 추가</h3><button class="plus-btn" data-act="shareInvite" aria-label="친구 초대 링크 보내기" title="친구 초대 링크 보내기">＋</button></div><div class="note">＋ 버튼으로 앱 링크를 친구에게 보낼 수 있어요. 로그인하면 기록과 사진이 내 계정(클라우드)에 보관되고, 친구에게 <b>기록·메모·컨디션·사진·성별 설정</b>이 보여요. 임신·나이·생일 설정은 공유되지 않아요. 로그인하지 않으면 지금처럼 이 기기에만 저장돼요.</div>
         <label class="field"><span>이메일</span><input id="emailIn" type="email" autocomplete="email" placeholder="you@example.com"></label>
         <label class="field"><span>비밀번호 (6자 이상)</span><input id="pwIn" type="password" autocomplete="current-password"></label>
         <div class="row gap8"><button class="btn sm" data-act="login">로그인</button><button class="btn ghost sm" data-act="signup">새로 가입</button></div></section>`;

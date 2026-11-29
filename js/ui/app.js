@@ -156,13 +156,16 @@
     else if (t.id === 'saveDef') draft.saveDef = t.checked;
     else if (t.id === 'goalDays') store.setGoals({ weekDays: t.value });
     else if (t.id === 'goalG') store.setGoals({ weekG: t.value });
-    else if (t.id === 'ageIn') store.setProfile({ age: t.value });
     else if (t.id === 'pregIn') store.setProfile({ pregnant: t.checked });
     else if (t.dataset.f) store.setDayField($('#sheet').dataset.date, t.dataset.f, t.value);
   });
   doc.addEventListener('change', ev => {
     const t = ev.target;
     if (t.id === 'dateIn' && t.value) { S.recDate = t.value; render(); }
+    if (t.id === 'birthY' || t.id === 'birthM' || t.id === 'birthD') {   // 생년월일: 년도(나이 계산)·월·일(생일 표시)
+      const by = $('#birthY').value, bm = $('#birthM').value, bd = $('#birthD').value;
+      store.setProfile({ birthYear: by, birthMonth: bm, birthDay: bd, age: calc.ageFrom(by, bm, bd) }); render();
+    }
     if (t.dataset && t.dataset.photoIn && t.files.length) { addPhotos(t.dataset.photoIn, t.files); t.value = ''; }
     if (t.id === 'importIn' && t.files[0]) {
       const rd = new FileReader();

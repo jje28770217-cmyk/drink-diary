@@ -59,7 +59,7 @@
       const err = validate(); if (err) return { error: err };
       const n = numbers(), e = toEntry();
       store.saveEntry(d.date, e);
-      if (d.saveDef || p.custom) store.saveOverride(p, n.unit, n.abv, n.unitMl);
+      store.saveOverride(p, n.unit, n.abv, n.unitMl);   // 한 번 입력한 도수·용량은 항상 이 제품의 기본값으로 영구 저장
       store.touchRecent(p.id);
       return { entry: e };
     }

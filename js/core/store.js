@@ -6,7 +6,7 @@
 
   const ICON_BASE = { 'johnnie-walker-red': 'johnnie-walker' };
 
-  function blank() { return { v: 1, days: {}, fav: [], recent: [], overrides: {}, custom: [], profile: { sex: 'unset', age: '', pregnant: false, onboarded: false }, goals: { weekDays: null, weekG: null } }; }
+  function blank() { return { v: 1, days: {}, fav: [], recent: [], overrides: {}, custom: [], profile: { sex: 'unset', age: '', birthYear: '', birthMonth: '', birthDay: '', pregnant: false, onboarded: false }, goals: { weekDays: null, weekG: null } }; }
   function normalize(s) {
     const b = blank();
     if (!s || typeof s !== 'object' || typeof s.days !== 'object') return b;
@@ -36,7 +36,7 @@
 
     /* ---------- 제품 ---------- */
     function allProducts() {
-      return products.concat(state.custom.map(c => ({ id: c.id, name: c.name, cat: 'custom', sub: '', units: c.units, abv: c.abv, st: 'none', src: '', note: '내가 직접 추가한 제품입니다.', custom: true })));
+      return products.concat(state.custom.map(c => ({ id: c.id, name: c.name, cat: c.cat || 'etc', sub: '내가 추가', units: c.units, abv: c.abv, st: 'none', src: '', note: '내가 직접 추가한 제품입니다.', custom: true })));
     }
     const getProduct = id => allProducts().find(p => p.id === id);
     function effAbv(p) { const ov = state.overrides[p.id]; return ov && ov.abv != null ? ov.abv : p.abv; }
@@ -44,7 +44,11 @@
     /** 제품·단위에 해당하는 이미지 id (images/manifest.js 의 키와 같음) */
     function imageId(p, t) {
       const id = ICON_BASE[p.id] || p.id;
-      if (p.custom) return t === 'can' ? 'custom-can' : t === 'glass' ? 'custom-glass' : 'custom-bottle';
+      if (p.custom) {   // 디자인(사진)이 없는 직접 추가 술: 이름 앞글자 + 이름에서 정한 색으로 임시 그림을 자동 생성
+        const nm = String(p.name || '').replace(/[^가-힣A-Za-z0-9 ]/g, '').trim().slice(0, 5) || '술';
+        const hue = [...String(p.name || '')].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
+        return `custom~${t === 'can' ? 'can' : t === 'glass' ? 'glass' : 'bottle'}~${hue}~${nm}`;
+      }
       if (p.cat === 'beer') return t === 'bottle' ? id + '-bottle' : t === 'glass' ? id + '-glass' : id;
       if (p.cat === 'highball') return t === 'can' ? id + '-can' : t === 'glass' ? 'highball' : id;
       if (p.cat === 'wine' || p.cat === 'whisky') return t === 'glass' ? id + '-glass' : id;
@@ -117,8 +121,13 @@
         c.abv = abv; if (unit.t !== 'ml') { const cu = c.units.find(x => x.t === unit.t); if (cu) cu.ml = unitMl; }
       } else {
         const ov = state.overrides[p.id] || (state.overrides[p.id] = {});
-        if (abv !== p.abv) ov.abv = abv;
-        if (unit.t !== 'ml' && unitMl !== unit.ml) { ov.ml = ov.ml || {}; ov.ml[calc.ukey(unit)] = unitMl; }
+        if (abv === p.abv) delete ov.abv; else ov.abv = abv;
+        if (unit.t !== 'ml') {
+          const key = calc.ukey(unit); ov.ml = ov.ml || {};
+          if (unitMl === unit.ml) delete ov.ml[key]; else ov.ml[key] = unitMl;
+          if (!Object.keys(ov.ml).length) delete ov.ml;
+        }
+        if (!Object.keys(ov).length) delete state.overrides[p.id];
       }
       persist();
     }

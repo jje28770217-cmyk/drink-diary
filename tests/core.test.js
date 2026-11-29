@@ -137,7 +137,7 @@ test('통계: 기록 없는 날은 첫 기록일 이후부터 자동 금주로 �
 test('직접 추가 제품·즐겨찾기·최근 기록', async () => {
   const { store } = await newStore();
   const id = store.addCustom({ name: '내 수제맥주', cat: 'beer', abv: 6, unit: 'can', ml: 355 });
-  const p = store.getProduct(id); assert.equal(p.name, '내 수제맥주'); assert.equal(store.imageId(p, 'can'), 'custom-can');
+  const p = store.getProduct(id); assert.equal(p.name, '내 수제맥주'); assert.match(store.imageId(p, 'can'), /^custom~can~\d+~내 수제맥$/); assert.equal(p.cat, 'beer'); assert.equal(p.sub, '내가 추가'); // 고른 종류에 들어가고, 임시 그림은 이름·색으로 자동 생성
   drink(store, '2026-11-04', id, 0, 1);
   assert.ok(Math.abs(store.entriesOf('2026-11-04')[0].g - calc.gramOf(355, 6)) < 1e-9);
   assert.equal(store.recent[0], id);
@@ -298,4 +298,46 @@ test('친구 초대 링크: 만들기와 읽기', () => {
   assert.equal(calc.inviteUrl('https://a.github.io/x/', null), 'https://a.github.io/x/');                          // 코드가 없으면 앱 주소만
   assert.equal(calc.inviteCode('?friend=ab12cd34'), 'AB12CD34'); assert.equal(calc.inviteCode('?x=1&friend=CODE0001&y=2'), 'CODE0001');
   assert.equal(calc.inviteCode('?friend=<script>'), null); assert.equal(calc.inviteCode('?friend=ab'), null); assert.equal(calc.inviteCode(''), null); // 이상한 값은 무시
+});
+
+test('나이 계산·생일 판정', () => {
+  assert.equal(calc.ageFrom('1995', '', '', '2026-11-29'), '31');                // 해만 고르면 해 차이
+  assert.equal(calc.ageFrom('1995', '12', '1', '2026-11-29'), '30');             // 올해 생일 전이면 한 살 적음
+  assert.equal(calc.ageFrom('1995', '11', '29', '2026-11-29'), '31');            // 생일 당일
+  assert.equal(calc.ageFrom('', '3', '4', '2026-11-29'), ''); assert.equal(calc.ageFrom('2099', '', '', '2026-11-29'), ''); // 비었거나 미래는 ''
+  assert.equal(calc.isBirthday('2026-03-14', 3, 14), true); assert.equal(calc.isBirthday('2025-03-14', '3', '14'), true); // 해와 상관없이 매년
+  assert.equal(calc.isBirthday('2026-03-15', 3, 14), false); assert.equal(calc.isBirthday('2026-03-14', '', ''), false);
+  assert.equal(calc.isBirthday('2027-02-28', 2, 29), true); assert.equal(calc.isBirthday('2028-02-28', 2, 29), false); assert.equal(calc.isBirthday('2028-02-29', 2, 29), true); // 2/29생은 평년에 2/28
+});
+
+test('도수·용량은 한 번 입력하면 영구 저장(항상), 다시 입력하면 새 값으로 바뀜', async () => {
+  const { store, adapter } = await newStore();
+  const bok = store.getProduct('bokbunja'), unit = bok.units[0];                       // 도수·용량이 비어 있는 제품
+  assert.equal(store.effAbv(bok), null); assert.equal(store.effMl(bok, unit), null);
+  const dr = createDraft(store, 'bokbunja', { date: '2026-11-10' }); dr.saveDef = false;   // 체크박스가 꺼져 있어도 저장되어야 함
+  dr.setAbv(15); dr.setUnitMl(375); dr.preset(1); assert.ok(dr.commit().entry);
+  assert.equal(store.effAbv(bok), 15); assert.equal(store.effMl(bok, unit), 375);
+  const dr2 = createDraft(store, 'bokbunja', { date: '2026-11-11' }); assert.equal(dr2.abv, 15); assert.equal(dr2.unitMl, 375); // 다음에 들어오면 그대로 보임
+  await store.flush();                                                                    // 저장소에 쓴 뒤 새로 불러와도 유지
+  const again = createStore({ adapter, products: PRODUCTS, guide }); await again.load();
+  assert.equal(again.effAbv(again.getProduct('bokbunja')), 15); assert.equal(again.effMl(again.getProduct('bokbunja'), unit), 375);
+  // 기본값이 있는 제품: 바꿨다가 원래 값으로 되돌리면 옛 저장값이 남지 않아야 함
+  const cass = store.getProduct('cass'), cu = cass.units[1];                              // 캔 500mL, 도수 4.5
+  let d3 = createDraft(store, 'cass', { date: '2026-11-12' }); d3.setUnit(1); d3.setAbv(6); d3.setUnitMl(480); d3.commit();
+  assert.equal(store.effAbv(cass), 6); assert.equal(store.effMl(cass, cu), 480);
+  d3 = createDraft(store, 'cass', { date: '2026-11-13' }); d3.setUnit(1); d3.setAbv(4.5); d3.setUnitMl(500); d3.commit();
+  assert.equal(store.effAbv(cass), 4.5); assert.equal(store.effMl(cass, cu), 500);
+  assert.equal(store.raw().overrides.cass, undefined);                                    // 빈 저장값은 정리됨
+});
+
+test('직접 추가한 술: 고른 종류에 들어가고 저장·재접속 후에도 남음, 디자인은 임시 생성', async () => {
+  const { store, adapter } = await newStore();
+  const id = store.addCustom({ name: '내 막걸리', cat: 'makgeolli', abv: 6, unit: 'bottle', ml: 750 }); await store.flush();
+  const again = createStore({ adapter, products: PRODUCTS, guide }); await again.load();
+  const p = again.getProduct(id); assert.ok(p && p.custom && p.cat === 'makgeolli' && p.abv === 6 && p.units[0].ml === 750);
+  assert.ok(again.allProducts().filter(x => x.custom).some(x => x.id === id));
+  const icon = require('../js/ui/icons-svg.js'), key = again.imageId(p, 'bottle');
+  const svg = icon.drinkIcon(key, 1, { h: 60 }); assert.ok(/^<svg/.test(svg) && svg.includes('내 막걸리'), '임시 그림에 이름 글자');
+  assert.notEqual(icon.drinkIcon('custom~can~10~가나', 1, {}), icon.drinkIcon('custom~can~200~가나', 1, {}));   // 이름(색)이 다르면 다른 그림
+  assert.ok(!icon.drinkIcon('custom~bottle~10~<b>', 1, {}).includes('<b>'));                                 // 이상한 글자는 그림에 들어가지 않음(기본 그림으로 대체)
 });

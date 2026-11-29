@@ -85,7 +85,7 @@ async function signup(b, email) {
     ok('첫 실행: 로그인 화면이 가장 먼저, 하단 메뉴는 숨김', (await C.eval('DB.app.S.tab')) === 'onboard' && /로그인 없이 이 기기에서만/.test(await C.eval("txt('#app')")) && (await C.eval("document.getElementById('nav').innerHTML.trim()")) === '');
     await fillAndClick(C, 'onb@test.com', 'signup'); await sleep(2000); await boot(C); await H(C);
     ok('가입 후 "내 정보" 화면(2/2)', /내 정보를 알려 주세요/.test(await C.eval("txt('#app')")) && /2 \/ 2/.test(await C.eval("txt('#app')")));
-    await C.eval("c('[data-act=sex][data-v=male]');const i=document.getElementById('ageIn');i.value='30';i.dispatchEvent(new Event('input',{bubbles:true}));c('[data-act=obDone]');true"); await sleep(1500);
+    await C.eval("c('[data-act=sex][data-v=male]');const y=document.getElementById('birthY');y.value=String(new Date().getFullYear()-30);y.dispatchEvent(new Event('change',{bubbles:true}));c('[data-act=obDone]');true"); await sleep(1500);
     ok('시작하기 → 캘린더, 메뉴 표시, 내 정보 저장', (await C.eval('DB.app.S.tab')) === 'cal' && (await C.eval("document.getElementById('nav').innerHTML.trim().length > 0")) && (await C.eval('JSON.stringify([DB.app.store.profile.sex, DB.app.store.profile.age, DB.app.store.profile.onboarded])')) === '["male","30",true]');
     await C.goto(URL); await boot(C); await H(C);
     ok('다시 열어도 묻지 않음', (await C.eval('DB.app.S.tab')) === 'cal');
