@@ -148,7 +148,7 @@
       } else {
         const fav = store.fav.map(store.getProduct).filter(Boolean), rc = store.recent.map(store.getProduct).filter(Boolean).slice(0, 4);
         body = sec('★ 즐겨찾기', fav.slice(0, 8), '') + sec('최근 기록', rc, '');
-        CATS.slice(1).forEach(([k, n]) => { body += sec(`${CAT_EMOJI[k] || ''} ${n}`, all.filter(p => catOf(p) === k).slice(0, 4), k); });
+        CATS.slice(1).forEach(([k, n]) => { body += sec(`${CAT_EMOJI[k] || ''} ${n}`, all.filter(p => catOf(p) === k).slice(0, k === 'soju' ? 8 : 4), k); });   // 소주는 새로·진로 등이 바로 보이도록 8개(2줄), 나머지는 4개
       }
       const es = store.entriesOf(S.recDate), g = store.gOf(S.recDate);
       return `<div class="sc-head"><button class="icon-btn x" data-act="tab" data-v="cal" aria-label="뒤로">${I.back}</button><span>주류 선택</span></div>

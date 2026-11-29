@@ -65,6 +65,10 @@ async function scenario(b, url, label, expectRemote) {
     ok('칸 안에 칵테일 잔 아이콘 대신 술 이미지', !(await b.eval(`!!document.querySelector('[data-act=day][data-v="${y2}"] .mk')`)));
     await clear(); await b.eval(`DB.app.render(); true`);
   }
+  // 6-3) 기록하기 전체 화면의 소주 구역에 새로·새로 살구·새로 다래가 바로 보임
+  await b.eval(`c('[data-act=tab][data-v=rec]'); c('[data-act=cat][data-v=all]'); true`);
+  ok('소주 구역에 새로(3종)가 기본으로 보임', await b.eval(`['saero', 'saero-apricot', 'saero-daerae'].every(id => !!document.querySelector('#app [data-act=pick][data-v=' + id + ']'))`));
+  await b.eval(`c('[data-act=tab][data-v=cal]'); true`);
   // 7) 검색 + 이미지 파일 연결
   await b.eval(`c('[data-act=tab][data-v=rec]'); const q=document.getElementById('q'); q.value='새로'; q.dispatchEvent(new Event('input',{bubbles:true})); true`);
   const names = await b.eval(`JSON.stringify([...document.querySelectorAll('.pcard .nm')].map(x=>x.textContent))`);
