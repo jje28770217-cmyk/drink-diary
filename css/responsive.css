@@ -8,7 +8,7 @@
   .cell{min-height:70px}
   .screen-in{max-width:760px}
   .foot .btn{max-width:728px}
-  .sheet{max-width:620px;border-radius:26px;max-height:86vh}
+  .sheet{max-width:620px;border-radius:26px;max-height:calc(86vh / var(--z))}
   .sheet-wrap{align-items:center}
   .nav-in{max-width:760px}
   .kpis{grid-template-columns:repeat(4,1fr)}

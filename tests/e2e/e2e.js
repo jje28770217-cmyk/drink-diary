@@ -24,7 +24,7 @@ async function scenario(b, url, label, expectRemote) {
   await b.eval(`c('[data-act=tab][data-v=cal]'); true`);
   const card = await b.eval(`JSON.stringify({n:document.querySelectorAll('.day-card .day-ent').length, imgs:document.querySelectorAll('.day-card .day-ent svg.di, .day-card .day-ent img.pi').length, txt:txt('.day-card')})`);
   const cd = JSON.parse(card);
-  ok('캘린더: 선택한 날 카드에 제품 이미지·분량, 칸에 표시', cd.n === 2 && cd.imgs === 2 && /½병/.test(cd.txt) && /1캔/.test(cd.txt) && await b.eval(`!!document.querySelector('.cell.today .mk.drink')`), card.slice(0, 90));
+  ok('캘린더: 선택한 날 카드에 제품 이미지·분량, 칸에 표시', cd.n === 2 && cd.imgs === 2 && /½병/.test(cd.txt) && /1캔/.test(cd.txt) && await b.eval(`!!document.querySelector('.cell.today .dk .dk-imgs > *')`), card.slice(0, 90));
   // 4) 날짜 상세 → 수정(1병으로) → 경고
   await b.eval(`c('.cell.today'); c('[data-act=daySheet]'); true`);
   ok('상세 시트: 총 순수 알코올·하루 정보 입력칸', /총 순수 알코올/.test(await b.eval(`txt('#sheet')`)) && /시작 시간/.test(await b.eval(`txt('#sheet')`)));
@@ -32,7 +32,7 @@ async function scenario(b, url, label, expectRemote) {
   const warnTxt = await b.eval(`txt('#sheet')`);
   ok('수정 후 하루 기준 초과 → 경고 시트(이유·누적 횟수·권장 행동·출처)', !document_hidden(await b.eval(`document.getElementById('sheetWrap').hidden`)) && /경고가 발생한 이유/.test(warnTxt) && /판단 기준·출처 보기/.test(warnTxt) && /이번 달 경고/.test(warnTxt) && /지금 권장하는 행동/.test(warnTxt));
   await b.eval(`c('[data-act=closeSheet]'); true`);
-  ok('캘린더 경고 표시(빨간 아이콘)', await b.eval(`!!document.querySelector('.cell.today.st-warn .mk.drink.warn')`));
+  ok('캘린더 경고 표시(빨간 점)', await b.eval(`!!document.querySelector('.cell.today.st-warn .dk i.dot.warn')`));
   // 5) 삭제
   await b.eval(`c('.cell.today'); c('.day-card [data-act=delEntry]'); true`);
   ok('삭제', await b.eval(`DB.app.store.entriesOf(DB.app.S.recDate).length`) === 1);
@@ -45,6 +45,17 @@ async function scenario(b, url, label, expectRemote) {
   ok('첫 기록 전(4일 전)·마신 날(3일 전)은 금주가 아님', !(await sober(y4)) && !(await sober(y3)));
   ok('날짜 카드에 자동 금주 안내(금주 버튼 없음)', /자동으로 금주일/.test(await b.eval(`txt('.day-card')`)) && !(await b.eval(`!!document.querySelector('.day-card [data-act=sober]')`)));
   await b.eval(`DB.app.store.deleteEntry('${y3}', 'e-auto'); DB.app.render(); true`);
+  // 6-2) 캘린더 칸에 그날 마신 술의 작은 이미지(여러 종류면 모두, 4종류 이상이면 3개 + 개수)
+  {
+    const ent = (id, pid, name, cat, g) => `DB.app.store.saveEntry('${y2}', { id: '${id}', pid: '${pid}', name: '${name}', cat: '${cat}', icon: '${pid}', t: 'bottle', qty: 1, unitMl: 360, abv: 5, ml: 360, g: ${g} });`;
+    const n = () => b.eval(`document.querySelectorAll('[data-act=day][data-v="${y2}"] .dk-imgs > :not(.dk-more)').length`), more = () => b.eval(`(document.querySelector('[data-act=day][data-v="${y2}"] .dk-more') || {}).innerText || ''`);
+    await b.eval(`${ent('m1', 'chamisul-fresh', '참이슬', 'soju', 50)} ${ent('m2', 'cass', '카스', 'beer', 20)} DB.app.S.tab = 'cal'; DB.app.render(); true`);
+    ok('소주+맥주를 마신 날 → 칸에 2종류 이미지', (await n()) === 2 && (await more()) === '');
+    await b.eval(`${ent('m3', 'jinro', '진로', 'soju', 10)} ${ent('m4', 'terra', '테라', 'beer', 5)} DB.app.render(); true`);
+    ok('4종류 → 3개만 보이고 +1 표시', (await n()) === 3 && (await more()) === '+1');
+    ok('칸 안에 칵테일 잔 아이콘 대신 술 이미지', !(await b.eval(`!!document.querySelector('[data-act=day][data-v="${y2}"] .mk')`)));
+    await b.eval(`for (const id of ['m1', 'm2', 'm3', 'm4']) DB.app.store.deleteEntry('${y2}', id); DB.app.render(); true`);
+  }
   // 7) 검색 + 이미지 파일 연결
   await b.eval(`c('[data-act=tab][data-v=rec]'); const q=document.getElementById('q'); q.value='새로'; q.dispatchEvent(new Event('input',{bubbles:true})); true`);
   const names = await b.eval(`JSON.stringify([...document.querySelectorAll('.pcard .nm')].map(x=>x.textContent))`);
@@ -134,6 +145,18 @@ async function scenario(b, url, label, expectRemote) {
     ok('시스템 모드 + OS 다크 → 다크(자동 따라감)', (await theme()) === 'dark');
     await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
     await b.eval(`c('[data-act=theme][data-v=light]'); c('[data-act=tab][data-v=cal]'); true`);
+  }
+  // 10-5) 화면 크기: 우측 상단 "가" → 작게/보통/크게/아주 크게
+  {
+    const zoom = () => b.eval(`getComputedStyle(document.body).zoom`);
+    await b.eval(`c('[data-act=tab][data-v=cal]'); c('[data-act=scalePick]'); true`);
+    ok('"가" 버튼 → 크기 선택 시트(4단계)', (await b.eval(`document.querySelectorAll('#sheet .scale-opt').length`)) === 4);
+    await b.eval(`c('[data-act=scale][data-v="1.3"]'); true`);
+    ok('아주 크게(1.3배) 적용·저장, 시트는 열린 채 유지', (await zoom()) === '1.3' && (await b.eval(`localStorage.getItem('drinkBalance.scale')`)) === '1.3' && !(await b.eval(`document.getElementById('sheetWrap').hidden`)));
+    await b.eval(`c('[data-act=scale][data-v="0.9"]'); true`);
+    ok('작게(0.9배)로 줄임', (await zoom()) === '0.9');
+    await b.eval(`c('[data-act=scale][data-v="1"]'); c('[data-act=closeSheet]'); true`);
+    ok('보통(1배)으로 복귀', (await zoom()) === '1');
   }
   // 11) 저장 유지: 새로고침 후에도 남아 있는지
   await b.eval(`DB.app.store.flush()`); await sleep(400);

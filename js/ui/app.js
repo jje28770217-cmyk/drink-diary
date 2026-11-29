@@ -86,6 +86,8 @@
       case 'shareInvite': shareInvite(); break;
       case 'obSkip': lsSet(SKIP_KEY, '1'); render(); root.scrollTo(0, 0); break;
       case 'obDone': store.setProfile({ onboarded: true }); lsSet(OB_KEY, '1'); S.tab = 'cal'; render(); root.scrollTo(0, 0); handleInvite(); break;
+      case 'scalePick': openSheet(views.scaleSheet()); break;
+      case 'scale': { const z = parseFloat(v); if (!SCALES.includes(z)) break; lsSet(SCALE_KEY, String(z)); applyScale(); const open = !$('#sheetWrap').hidden; render(); if (open) openSheet(views.scaleSheet()); break; }
       case 'theme': lsSet(THEME_KEY, v); applyTheme(); render(); break;
       case 'setRecDate': S.recDate = v; render(); break;
       case 'pickDate': { const i = $('#dateIn'); if (i.showPicker) i.showPicker(); else i.click(); break; }
@@ -181,6 +183,11 @@
   }
   try { root.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (getTheme() === 'system') { applyTheme(); if (views) render(); } }); } catch (e) { /* 구형 브라우저 */ }
 
+  /* ---------- 화면 크기 (0.9 / 1 / 1.15 / 1.3 배, 기기별 저장) ---------- */
+  const SCALE_KEY = 'drinkBalance.scale', SCALES = [0.9, 1, 1.15, 1.3];
+  const getScale = () => { const v = parseFloat(lsGet(SCALE_KEY)); return SCALES.includes(v) ? v : 1; };
+  const applyScale = () => doc.documentElement.style.setProperty('--z', String(getScale()));
+
   /* ---------- 백업 알림 ---------- */
   const lsGet = k => { try { return root.localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { root.localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } };
@@ -263,7 +270,8 @@
       store = make(sel.adapter); await store.load();
     }
     storageInfo = sel;
-    views = DB.createViews({ store, calc, stats, S, GUIDE: DB.guide, DATA: DB.data, storageInfo: () => storageInfo, cloud, backupInfo, theme: getTheme, onboardStep, pendingInvite: () => lsGet(INV_KEY) });
+    views = DB.createViews({ store, calc, stats, S, GUIDE: DB.guide, DATA: DB.data, storageInfo: () => storageInfo, cloud, backupInfo, theme: getTheme, scale: getScale, onboardStep, pendingInvite: () => lsGet(INV_KEY) });
+    applyScale();
     captureInvite();
     if (!onboardDone()) S.tab = 'onboard';
     render();

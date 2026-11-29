@@ -35,7 +35,7 @@
     const { niceDate, r1, r2, fmtQty, qtyLabel, TYPE_LABEL } = calc;
     const catOf = p => p.cat === 'custom' ? 'etc' : p.cat;
     const srcList = list => list.map(x => `${esc(x.org)}, ${esc(x.title)} (${esc(x.year)}) ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문</a>` : ''}`).join('<br>');
-    const topbar = () => `<header class="topbar"><span class="brand">드링크 밸런스</span>${ctx.cloud && ctx.cloud.configured && ctx.cloud.loggedIn ? '<button class="pill ghost sm" data-act="friendsTab">👥 친구</button>' : ''}</header>`;
+    const topbar = () => `<header class="topbar"><span class="brand">드링크 밸런스</span><div class="tb-right">${ctx.cloud && ctx.cloud.configured && ctx.cloud.loggedIn ? '<button class="pill ghost sm" data-act="friendsTab">👥 친구</button>' : ''}<button class="size-btn" data-act="scalePick" aria-label="화면 크기 조절" title="화면 크기 조절">가</button></div></header>`;
     const monthRange = ym => { const [y, m] = ym.split('-').map(Number); return { from: `${y}-${calc.pad(m)}-01`, to: calc.fmt(new Date(y, m, 0)) }; };
     const STATUS_LABEL = { ok: '기준 이내', warn: '경고', sober: '금주', none: '기록 없음' };
 
@@ -77,6 +77,13 @@
           ${bad ? `<button class="btn danger" data-act="warn" data-v="${s}">${I.bell}경고 이유 보기</button>` : ''}</div>
         ${es.length || d.sober ? `<button class="linkbtn" data-act="daySheet" data-v="${s}">시간·증상·메모 ›</button>` : ''}</section>`;
     }
+    /** 캘린더 칸용: 그날 마신 술을 종류별로 한 번씩, 많이 마신 순서로 작게 보여 줌(최대 3개, 넘으면 +N). 경고 여부는 아래 점 색으로 */
+    function miniDrinks(s, st) {
+      const by = new Map();
+      store.entriesOf(s).forEach(e => { const o = by.get(e.pid) || { icon: e.icon, g: 0 }; o.g += e.g; by.set(e.pid, o); });
+      const all = [...by.values()].sort((a, b) => b.g - a.g), shown = all.slice(0, 3), more = all.length - shown.length, h = shown.length >= 3 ? 20 : 26;
+      return `<span class="dk ${st}"><span class="dk-imgs n${shown.length}">${shown.map(d => img(d.icon, 1, { h, shadowRx: 0.01 })).join('')}${more > 0 ? `<b class="dk-more">+${more}</b>` : ''}</span><i class="dot ${st}"></i></span>`;
+    }
     function cal() {
       const [y, mo] = S.month.split('-').map(Number), r = monthRange(S.month), sm = stats.summarize(store, r);
       const first = new Date(y, mo - 1, 1), last = new Date(y, mo, 0).getDate(), today = calc.todayS();
@@ -84,7 +91,7 @@
       for (let i = 0; i < first.getDay(); i++) cells += '<span class="cell out"></span>';
       for (let d = 1; d <= last; d++) {
         const s = `${y}-${calc.pad(mo)}-${calc.pad(d)}`, st = store.dayStatus(s);
-        const mk = st === 'sober' ? `<span class="mk sober">${I.check}</span>` : (st === 'ok' || st === 'warn') ? `<span class="mk drink ${st}">${I.glass}<i class="dot"></i></span>` : '';
+        const mk = st === 'sober' ? `<span class="mk sober">${I.check}</span>` : (st === 'ok' || st === 'warn') ? miniDrinks(s, st) : '';
         cells += `<button class="cell st-${st} ${s === today ? 'today' : ''} ${s === S.sel ? 'sel' : ''}" data-act="day" data-v="${s}" aria-label="${niceDate(s)} ${STATUS_LABEL[st]}"><span class="d">${d}</span>${mk}</button>`;
       }
       return `${topbar()}
@@ -349,7 +356,8 @@
       return `${topbar()}<div class="page-head"><div><h1>설정</h1></div></div>
         ${accountCard()}
         <section class="card"><h3 class="card-h">화면 테마</h3><div class="note">이 기기에서만 적용돼요. '시스템'은 휴대폰·PC의 다크 모드 설정을 따라가요.</div>
-          <div class="chips">${[['system', '시스템'], ['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button class="chip ${ctx.theme() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div></section>
+          <div class="chips">${[['system', '시스템'], ['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button class="chip ${ctx.theme() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
+          <div class="note mt12">화면 크기 (우측 상단 "가" 버튼으로도 바꿀 수 있어요)</div>${scaleChips()}</section>
         <section class="card"><h3 class="card-h">내 정보 <small>건강 기준 선택용</small></h3><div class="note">${ctx.cloud && ctx.cloud.loggedIn ? '이 정보는 내 계정(클라우드)에 저장됩니다. <b>친구에게는 성별 설정만 보이고, 나이·임신 설정은 공유되지 않습니다.</b>' : '이 정보는 이 기기(또는 내 서버)에만 저장되며 외부로 전송되지 않습니다.'} 선택하지 않으면 더 낮은(보수적인) 기준을 사용합니다.</div>
           <div class="field"><span>성별</span><div class="chips">${[['unset', '선택 안 함'], ['female', '여성'], ['male', '남성']].map(([k, n]) => `<button class="chip ${pf.sex === k ? 'on' : ''}" data-act="sex" data-v="${k}">${n}</button>`).join('')}</div></div>
           <label class="field"><span>나이 (선택)</span><input id="ageIn" inputmode="numeric" value="${esc(pf.age)}" placeholder="예: 34"></label>
@@ -364,6 +372,11 @@
         <section class="card"><h3 class="card-h">이미지·정보 안내</h3><div class="note">이미지가 없는 제품은 임시로 직접 그린 일러스트를 보여 줍니다. 용량·도수는 2026-11-27 조사한 참고값이며 제조사 공식 값이 아닌 항목이 많으니 라벨을 확인해 수정해 주세요.</div></section>
         <div class="disc">${esc(GUIDE.DISCLAIMER)}</div>`;
     }
+
+    /* ---------- 화면 크기 (우측 상단 "가") ---------- */
+    const SCALES = [[0.9, '작게'], [1, '보통'], [1.15, '크게'], [1.3, '아주 크게']];
+    const scaleChips = () => `<div class="scale-row">${SCALES.map(([v, n], i) => `<button class="scale-opt ${ctx.scale() === v ? 'on' : ''}" data-act="scale" data-v="${v}"><span class="sz" style="font-size:${13 + i * 4}px">가</span><small>${n}</small></button>`).join('')}</div>`;
+    const scaleSheet = () => `<h2>화면 크기</h2><div class="sub">글자와 버튼이 함께 커지거나 작아져요. 이 기기에서만 적용돼요.</div>${scaleChips()}<div class="row gap8 mt12"><button class="btn ghost sm" data-act="scale" data-v="1">원래대로</button><button class="btn ghost sm" data-act="closeSheet">닫기</button></div>`;
 
     /* ---------- 첫 실행: ① 로그인(선택) → ② 내 정보. 한 번 끝내면 다시 묻지 않음 ---------- */
     function onboard() {
@@ -432,7 +445,7 @@
         ${out.length ? `<section class="card"><h3 class="card-h">보낸 요청</h3>${out.map(f => row(f, `<span class="sub">수락 대기 중</span><button class="btn ghost sm" data-act="friendRemove" data-v="${f.friend_id}">취소</button>`)).join('')}</section>` : ''}`;
     }
 
-    return { onboard, rangePicker, fphotoView, friends, photoView, nav, cal, rec, amount, amountLive, day, warn, custom, stats: statsView, report, settings };
+    return { scaleSheet, onboard, rangePicker, fphotoView, friends, photoView, nav, cal, rec, amount, amountLive, day, warn, custom, stats: statsView, report, settings };
   }
   DB.createViews = createViews;
 })(typeof window !== 'undefined' ? window : globalThis);
