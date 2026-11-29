@@ -45,16 +45,25 @@ async function scenario(b, url, label, expectRemote) {
   ok('첫 기록 전(4일 전)·마신 날(3일 전)은 금주가 아님', !(await sober(y4)) && !(await sober(y3)));
   ok('날짜 카드에 자동 금주 안내(금주 버튼 없음)', /자동으로 금주일/.test(await b.eval(`txt('.day-card')`)) && !(await b.eval(`!!document.querySelector('.day-card [data-act=sober]')`)));
   await b.eval(`DB.app.store.deleteEntry('${y3}', 'e-auto'); DB.app.render(); true`);
-  // 6-2) 캘린더 칸에 그날 마신 술의 작은 이미지(여러 종류면 모두, 4종류 이상이면 3개 + 개수)
+  // 6-2) 캘린더 칸에 마신 술 이미지: 종류별로, 마신 병·캔 수만큼(4개 넘으면 3개 + 개수)
   {
-    const ent = (id, pid, name, cat, g) => `DB.app.store.saveEntry('${y2}', { id: '${id}', pid: '${pid}', name: '${name}', cat: '${cat}', icon: '${pid}', t: 'bottle', qty: 1, unitMl: 360, abv: 5, ml: 360, g: ${g} });`;
+    const ent = (id, pid, name, cat, g, qty) => `DB.app.store.saveEntry('${y2}', { id: '${id}', pid: '${pid}', name: '${name}', cat: '${cat}', icon: '${pid}', t: 'bottle', qty: ${qty || 1}, unitMl: 360, abv: 5, ml: 360, g: ${g} });`;
     const n = () => b.eval(`document.querySelectorAll('[data-act=day][data-v="${y2}"] .dk-imgs > :not(.dk-more)').length`), more = () => b.eval(`(document.querySelector('[data-act=day][data-v="${y2}"] .dk-more') || {}).innerText || ''`);
-    await b.eval(`${ent('m1', 'chamisul-fresh', '참이슬', 'soju', 50)} ${ent('m2', 'cass', '카스', 'beer', 20)} DB.app.S.tab = 'cal'; DB.app.render(); true`);
-    ok('소주+맥주를 마신 날 → 칸에 2종류 이미지', (await n()) === 2 && (await more()) === '');
-    await b.eval(`${ent('m3', 'jinro', '진로', 'soju', 10)} ${ent('m4', 'terra', '테라', 'beer', 5)} DB.app.render(); true`);
-    ok('4종류 → 3개만 보이고 +1 표시', (await n()) === 3 && (await more()) === '+1');
+    const clear = () => b.eval(`for (const id of ['m1', 'm2', 'm3', 'm4', 'm5']) DB.app.store.deleteEntry('${y2}', id); true`);
+    await b.eval(`${ent('m1', 'saero', '새로', 'soju', 50, 2)} DB.app.S.tab = 'cal'; DB.app.render(); true`);
+    ok('새로 2병 → 이미지 2개', (await n()) === 2 && (await more()) === '');
+    await b.eval(`DB.app.store.deleteEntry('${y2}', 'm1'); ${ent('m1', 'saero', '새로', 'soju', 80, 3)} DB.app.render(); true`);
+    ok('새로 3병 → 이미지 3개', (await n()) === 3 && (await more()) === '');
+    await b.eval(`DB.app.store.deleteEntry('${y2}', 'm1'); ${ent('m1', 'saero', '새로', 'soju', 40, 0.5)} DB.app.render(); true`);
+    ok('새로 0.5병 → 이미지 1개', (await n()) === 1);
+    await clear(); await b.eval(`${ent('m1', 'chamisul-fresh', '참이슬', 'soju', 50, 1)} ${ent('m2', 'cass', '카스', 'beer', 20, 1)} DB.app.render(); true`);
+    ok('소주 1병+맥주 1캔 → 종류별 이미지 2개', (await n()) === 2 && (await more()) === '');
+    await b.eval(`${ent('m3', 'jinro', '진로', 'soju', 10, 2)} DB.app.render(); true`);
+    ok('소주1+맥주1+진로2 = 4개 → 모두 표시', (await n()) === 4 && (await more()) === '');
+    await b.eval(`${ent('m4', 'terra', '테라', 'beer', 5, 1)} DB.app.render(); true`);
+    ok('5개 → 3개만 보이고 +2', (await n()) === 3 && (await more()) === '+2');
     ok('칸 안에 칵테일 잔 아이콘 대신 술 이미지', !(await b.eval(`!!document.querySelector('[data-act=day][data-v="${y2}"] .mk')`)));
-    await b.eval(`for (const id of ['m1', 'm2', 'm3', 'm4']) DB.app.store.deleteEntry('${y2}', id); DB.app.render(); true`);
+    await clear(); await b.eval(`DB.app.render(); true`);
   }
   // 7) 검색 + 이미지 파일 연결
   await b.eval(`c('[data-act=tab][data-v=rec]'); const q=document.getElementById('q'); q.value='새로'; q.dispatchEvent(new Event('input',{bubbles:true})); true`);

@@ -77,12 +77,14 @@
           ${bad ? `<button class="btn danger" data-act="warn" data-v="${s}">${I.bell}경고 이유 보기</button>` : ''}</div>
         ${es.length || d.sober ? `<button class="linkbtn" data-act="daySheet" data-v="${s}">시간·증상·메모 ›</button>` : ''}</section>`;
     }
-    /** 캘린더 칸용: 그날 마신 술을 종류별로 한 번씩, 많이 마신 순서로 작게 보여 줌(최대 3개, 넘으면 +N). 경고 여부는 아래 점 색으로 */
+    /** 캘린더 칸용: 그날 마신 술을 "마신 병·캔 수만큼" 작은 이미지로 보여 줌(많이 마신 술부터, 0.5병·1.5병은 올림해 1개·2개).
+     *  이미지가 4개를 넘으면 3개만 보이고 나머지는 +N. 경고 여부는 아래 점 색으로 */
     function miniDrinks(s, st) {
       const by = new Map();
-      store.entriesOf(s).forEach(e => { const o = by.get(e.pid) || { icon: e.icon, g: 0 }; o.g += e.g; by.set(e.pid, o); });
-      const all = [...by.values()].sort((a, b) => b.g - a.g), shown = all.slice(0, 3), more = all.length - shown.length, h = shown.length >= 3 ? 20 : 26;
-      return `<span class="dk ${st}"><span class="dk-imgs n${shown.length}">${shown.map(d => img(d.icon, 1, { h, shadowRx: 0.01 })).join('')}${more > 0 ? `<b class="dk-more">+${more}</b>` : ''}</span><i class="dot ${st}"></i></span>`;
+      store.entriesOf(s).forEach(e => { const o = by.get(e.pid) || { icon: e.icon, g: 0, u: 0 }; o.g += e.g; o.u += e.t === 'ml' ? 1 : (e.qty || 1); by.set(e.pid, o); });
+      const all = []; [...by.values()].sort((x, y) => y.g - x.g).forEach(d => { const n = Math.max(1, Math.ceil(d.u - 0.01)); for (let i = 0; i < n; i++) all.push(d.icon); });
+      const shown = all.length > 4 ? all.slice(0, 3) : all, more = all.length - shown.length, h = shown.length >= 3 ? 20 : 26;
+      return `<span class="dk ${st}"><span class="dk-imgs n${shown.length}">${shown.map(ic => img(ic, 1, { h, shadowRx: 0.01 })).join('')}${more > 0 ? `<b class="dk-more">+${more}</b>` : ''}</span><i class="dot ${st}"></i></span>`;
     }
     function cal() {
       const [y, mo] = S.month.split('-').map(Number), r = monthRange(S.month), sm = stats.summarize(store, r);
