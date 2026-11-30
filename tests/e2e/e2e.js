@@ -185,7 +185,7 @@ async function scenario(b, url, label, expectRemote) {
     await b.eval(`c('[data-act=tab][data-v=cal]'); window.__p = 0; window.print = () => { window.__p++; }; c('[data-act=printPdf]'); true`); await sleep(700);
     ok('"PDF" 버튼 → 인쇄 창 호출', (await b.eval(`window.__p`)) === 1);
     await b.eval(`c('[data-act=tab][data-v=set]'); c('[data-act=theme][data-v=dark]'); c('[data-act=tab][data-v=cal]'); window.dispatchEvent(new Event('beforeprint')); true`);
-    ok('인쇄 중: 다크여도 밝은 테마 + 날짜 머리글', (await b.eval(`document.documentElement.getAttribute('data-theme')`)) === 'light' && /^\d{4}-\d{2}-\d{2}$/.test(await b.eval(`document.body.getAttribute('data-print-date')`)));
+    ok('인쇄 중: 다크여도 밝은 테마 + 날짜 머리글', (await b.eval(`document.documentElement.getAttribute('data-theme')`)) === 'light' && /^\d{4}-\d{2}-\d{2} · /.test(await b.eval(`document.body.getAttribute('data-print-date')`)));
     await b.eval(`window.dispatchEvent(new Event('beforeprint')); true`);   // 이벤트가 겹쳐 와도 처음 상태를 유지해야 함
     await b.eval(`window.dispatchEvent(new Event('afterprint')); true`);
     ok('인쇄 끝: 다크로 복귀(이벤트 겹침에도)', (await b.eval(`document.documentElement.getAttribute('data-theme')`)) === 'dark' && !(await b.eval(`document.body.hasAttribute('data-print-date')`)));
@@ -199,9 +199,9 @@ async function scenario(b, url, label, expectRemote) {
     await b.eval(`window.setSel = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }; setSel('birthY', '${ty - 30}'); true`);
     ok('년도만 고르면 나이 계산', (await b.eval(`DB.app.store.profile.age`)) === '30' && /만 30세/.test(await b.eval(`txt('#app')`)));
     await b.eval(` setSel('birthM', '${tm}'); setSel('birthD', '${tdd}'); true`);
-    ok('오늘이 생일이면 캘린더 칸에 🎂, 날짜 카드에 생일 체크', (await b.eval(`c('[data-act=tab][data-v=cal]'); c('[data-act=day][data-v="${td}"]'); !!document.querySelector('.cell.today .bd')`)) && /생일이에요/.test(await b.eval(`txt('.day-card')`)) && (await b.eval(`!!document.querySelector('.day-card .bd-chk')`)));
+    ok('오늘이 생일이면 캘린더 칸에 생일 하트, 날짜 카드에 생일 체크', (await b.eval(`c('[data-act=tab][data-v=cal]'); c('[data-act=day][data-v="${td}"]'); !!document.querySelector('.cell.today .bd-heart')`)) && /생일이에요/.test(await b.eval(`txt('.day-card')`)) && (await b.eval(`!!document.querySelector('.day-card .bd-chk')`)));
     await b.eval(` c('[data-act=tab][data-v=set]'); setSel('birthM', ''); setSel('birthD', ''); setSel('birthY', ''); c('[data-act=tab][data-v=cal]'); true`);
-    ok('생일을 지우면 표시도 사라짐', !(await b.eval(`!!document.querySelector('.cell .bd')`)));
+    ok('생일을 지우면 표시도 사라짐', !(await b.eval(`!!document.querySelector('.cell .bd-heart')`)));
   }
   // 11) 저장 유지: 새로고침 후에도 남아 있는지
   await b.eval(`DB.app.store.flush()`); await sleep(400);

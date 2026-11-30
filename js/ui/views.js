@@ -7,7 +7,7 @@
   const DB = root.DB;
 
   /* 디자인 상수: 이미지 크기(px) */
-  const SIZE = { card: 84, cal: 56, hero: 230, heroMany: 140, tile: 46, row: 46, stat: 44 };
+  const SIZE = { card: 84, cal: 56, hero: 62, heroMany: 44, tile: 46, row: 46, stat: 44, pt: 36, prow: 38 };
   const CAT_EMOJI = { soju: '🍶', beer: '🍺', makgeolli: '🥣', wine: '🍷', whisky: '🥃', highball: '🍹', etc: '🍸' };
   const svg = (p, extra) => `<svg viewBox="0 0 24 24" ${extra || ''} aria-hidden="true">${p}</svg>`;
   const I = {
@@ -50,7 +50,7 @@
     /* ---------- 사진 ---------- */
     function photoBlock(s) {
       const ids = store.photosOf(s);
-      return `<div class="photos"><div class="muted-h">사진${ids.length ? ` <small>${ids.length}장</small>` : ''}</div>${ids.length ? `<div class="pthumbs">${ids.map(id => `<button class="pthumb" data-act="photoView" data-v="${s}|${id}" aria-label="사진 크게 보기"><img data-photo="${id}" alt="${niceDate(s)} 사진"></button>`).join('')}</div>` : ''}<label class="btn soft sm pointer">📷 사진 추가<input type="file" data-photo-in="${s}" accept="image/*" multiple hidden></label></div>`;
+      return `<div class="photos"><div class="muted-h">사진${ids.length ? ` <small>${ids.length}장</small>` : ''}</div><div class="pthumbs">${ids.map(id => `<button class="pthumb" data-act="photoView" data-v="${s}|${id}" aria-label="사진 크게 보기"><img data-photo="${id}" alt="${niceDate(s)} 사진"></button>`).join('')}<label class="pthumb add">📷<span>사진 추가</span><input type="file" data-photo-in="${s}" accept="image/*" multiple hidden></label></div></div>`;
     }
     const photoView = (s, id) => `<h2>${niceDate(s)}</h2><img class="photo-big" data-photo="${id}" alt="${niceDate(s)} 사진"><div class="row gap8 mt12"><button class="btn danger sm" data-act="delPhoto" data-v="${s}|${id}">삭제</button><button class="btn ghost sm" data-act="closeSheet">닫기</button></div>`;
 
@@ -70,7 +70,7 @@
             <div class="mini"><button class="mini-btn" data-act="editEntry" data-v="${s}|${e.id}" aria-label="수정">${I.edit}</button><button class="mini-btn danger" data-act="delEntry" data-v="${s}|${e.id}" aria-label="삭제">${I.trash}</button></div></div>`).join('')}`;
       } else body = `<div class="empty tight">${st === 'sober' ? (d.sober ? '금주일로 기록했어요.' : '기록이 없는 날이라 자동으로 금주일로 처리돼요. 마셨다면 "기록 추가"로 남겨 주세요.') : s === calc.todayS() ? '오늘은 아직 기록이 없어요. 안 마시고 하루가 지나면 자동으로 금주일이 돼요.' : s > calc.todayS() ? '아직 오지 않은 날이에요.' : '첫 기록 전의 날이라 집계하지 않아요.'}</div>`;
       return `<section class="card day-card"><div class="day-head"><span class="round">${I.day}</span><div class="sp"><h3>${niceDate(s)}</h3>${d.memo ? `<small>${esc(d.memo)}</small>` : ''}</div><span class="pill st-${st}">${STATUS_LABEL[st]}</span></div>
-        ${calc.isBirthday(s, store.profile.birthMonth, store.profile.birthDay) ? '<div class="bd-card"><span class="bd-ic">🎂</span><b>생일이에요</b><span class="bd-chk" aria-label="생일 체크">✓</span><small>생일 축하해요!</small></div>' : ''}
+        ${calc.isBirthday(s, store.profile.birthMonth, store.profile.birthDay) ? '<div class="bd-card"><span class="bd-l"><svg class="hs sm" viewBox="0 0 28 24" aria-hidden="true"><path d="M14 22C14 22 2 14.5 2 7.8 2 4.6 4.5 2 7.6 2c2.4 0 4.7 1.400 6.400 3.700C15.700 3.400 18 2 20.400 2 23.500 2 26 4.600 26 7.800 26 14.500 14 22 14 22z" fill="var(--heart-fill)" stroke="var(--heart-line)" stroke-width="1"/></svg><b>생일이에요</b></span><span class="bd-r"><span class="bd-chk" aria-label="생일 체크">✓</span><small>생일 축하해요! 🎉</small></span></div>' : ''}
         ${body}
         ${photoBlock(s)}
         <div class="btn-row"><button class="btn soft" data-act="addTo" data-v="${s}">${I.plus}기록 추가</button>
@@ -84,7 +84,7 @@
       const by = new Map();
       store.entriesOf(s).forEach(e => { const o = by.get(e.pid) || { icon: e.icon, g: 0, u: 0 }; o.g += e.g; o.u += e.t === 'ml' ? 1 : (e.qty || 1); by.set(e.pid, o); });
       const all = []; [...by.values()].sort((x, y) => y.g - x.g).forEach(d => { const n = Math.max(1, Math.ceil(d.u - 0.01)); for (let i = 0; i < n; i++) all.push(d.icon); });
-      const shown = all.length > 4 ? all.slice(0, 3) : all, more = all.length - shown.length, h = shown.length >= 3 ? 20 : 26;
+      const shown = all.length > 4 ? all.slice(0, 3) : all, more = all.length - shown.length, h = shown.length >= 3 ? 16 : shown.length === 2 ? 20 : 22;
       return `<span class="dk ${st}"><span class="dk-imgs n${shown.length}">${shown.map(ic => img(ic, 1, { h, shadowRx: 0.01 })).join('')}${more > 0 ? `<b class="dk-more">+${more}</b>` : ''}</span><i class="dot ${st}"></i></span>`;
     }
     function cal() {
@@ -96,11 +96,11 @@
         const s = `${y}-${calc.pad(mo)}-${calc.pad(d)}`, st = store.dayStatus(s);
         const bday = calc.isBirthday(s, store.profile.birthMonth, store.profile.birthDay);
         const mk = st === 'sober' ? `<span class="mk sober">${I.check}</span>` : (st === 'ok' || st === 'warn') ? miniDrinks(s, st) : '';
-        cells += `<button class="cell st-${st} ${s === today ? 'today' : ''} ${s === S.sel ? 'sel' : ''}" data-act="day" data-v="${s}" aria-label="${niceDate(s)} ${STATUS_LABEL[st]}${bday ? ' 생일' : ''}"><span class="d">${d}</span>${bday ? '<span class="bd" title="생일">🎂</span>' : ''}${mk}</button>`;
+        cells += `<button class="cell st-${st} ${s === today ? 'today' : ''} ${s === S.sel ? 'sel' : ''}" data-act="day" data-v="${s}" aria-label="${niceDate(s)} ${STATUS_LABEL[st]}${bday ? ' 생일' : ''}">${bday ? `<span class="d bd-heart" title="생일"><svg class="hs" viewBox="0 0 28 24" aria-hidden="true"><path d="M14 22C14 22 2 14.5 2 7.8 2 4.6 4.5 2 7.6 2c2.4 0 4.7 1.400 6.400 3.700C15.700 3.400 18 2 20.400 2 23.500 2 26 4.600 26 7.800 26 14.500 14 22 14 22z" fill="var(--heart-fill)" stroke="var(--heart-line)" stroke-width="1"/></svg><b>${d}</b></span>` : `<span class="d">${d}</span>`}${mk}</button>`;
       }
       return `${topbar()}
         <div class="cal-head"><h2>${y}년 ${mo}월</h2><button class="icon-btn" data-act="mon" data-v="-1" aria-label="이전 달">${I.prev}</button><button class="icon-btn" data-act="mon" data-v="1" aria-label="다음 달">${I.next}</button><span class="sp"></span><button class="pill ghost" data-act="monToday">● 오늘</button></div>
-        <div class="stat-chips"><span class="chip-stat"><i class="dot"></i>음주 <b>${sm.drink.length}일</b></span><span class="chip-stat tint">${I.leaf}금주 <b>${sm.sober.length}일</b></span><span class="chip-stat">${I.drop}순수 알코올 <b>${r1(sm.total)}g</b></span></div>
+        <div class="stat-chips"><span class="chip-stat"><small>음주</small><b>${sm.drink.length}일</b></span><span class="chip-stat"><small>금주</small><b>${sm.sober.length}일</b></span><span class="chip-stat"><small>순수 알코올</small><b>${r1(sm.total)}g</b></span></div>
         <section class="card cal-card"><div class="wk">${calc.WD.map(w => `<span>${w}</span>`).join('')}</div><div class="grid">${cells}</div>
           <div class="legend"><span><i class="dot ok"></i>기준 이내</span><span><i class="dot warn"></i>경고</span><span class="lg-chk">${I.check}금주(기록 없는 날은 자동)</span></div></section>
         ${S.sel ? dayCard(S.sel) : ''}
@@ -112,9 +112,10 @@
     /** 이번 주 목표 진행 + 금주 배지 (목표를 정하지 않아도 배지는 보임) */
     function goalCard() {
       const items = stats.goalProgress(store), bd = stats.badges(store), has = items.length || bd.cur || bd.best;
-      if (!has) return `<section class="card goal-card"><div class="sp"><h4>목표·챌린지</h4><p class="sub">주간 목표를 정하면 진행 상황과 금주 배지를 여기서 볼 수 있어요.</p></div><button class="btn soft sm" data-act="tab" data-v="set">목표 정하기</button></section>`;
+      if (!has) return `<section class="card goal-card"><div class="sp"><h4>주간 목표</h4><p class="sub">주간 목표를 정하면 진행 상황과 금주 배지를 여기서 볼 수 있어요.</p></div><button class="btn soft sm" data-act="tab" data-v="set">목표 정하기</button></section>`;
       const bar = it => { const left = it.max - it.cur; return `<div class="goal ${it.over ? 'bad' : it.met ? 'met' : ''}"><div class="gauge-top"><span>${it.label}</span><b>${it.cur}${it.unit} / ${it.max}${it.unit}</b></div><div class="bar"><i style="width:${it.pct}%"></i></div><small>${it.over ? '목표를 넘었어요. 남은 날은 쉬어 가요' : it.met ? '목표에 도달했어요. 이번 주는 여기까지!' : `목표까지 ${r1(left)}${it.unit} 남았어요`}</small></div>`; };
-      return `<section class="card goal-card col"><h4>목표·챌린지</h4>${items.map(bar).join('')}
+      const tdd = calc.parse(calc.todayS()), wom = Math.ceil((tdd.getDate() + new Date(tdd.getFullYear(), tdd.getMonth(), 1).getDay()) / 7);
+      return `<section class="card goal-card col"><div class="goal-h"><h4>주간 목표</h4><small>${tdd.getMonth() + 1}월 ${wom}주차</small></div>${items.map(bar).join('')}
         <div class="badges">${bd.cur ? `<span class="pill mint sm">금주 ${bd.cur}일째</span>` : ''}${stats.BADGES.map(b => `<span class="badge ${bd.earned.includes(b) ? 'on' : ''}" title="${b}일 연속 금주">${bd.earned.includes(b) ? '🏅' : '○'} ${b}일</span>`).join('')}</div>
         ${bd.next && bd.cur ? `<small class="sub">다음 배지(${bd.next}일)까지 ${bd.left}일 남았어요</small>` : ''}</section>`;
     }
@@ -126,44 +127,51 @@
     function weekCard() {
       const w = stats.weekCompare(store), has = w.cur > 0 || w.prev > 0 || w.sober > 0;
       if (!has) return '';
-      return `<section class="card note-card"><span class="round">${I.leaf}</span><div><h4>최근 7일</h4>
-        <p>순수 알코올 <b>${r1(w.cur)}g</b> · 그 앞 7일 ${r1(w.prev)}g${w.pct == null ? '' : ` (${w.pct > 0 ? '+' : ''}${w.pct}%)`}<br>금주한 날 <b>${w.sober}일</b></p></div></section>`;
+      const today = calc.todayS(), days = Array.from({ length: 7 }, (_, i) => calc.addDays(today, i - 6)), md = d => d.slice(5).replace('-', '.');
+      const wc = d => { const st = store.dayStatus(d), g = store.gOf(d), wd = calc.WD[calc.parse(d).getDay()], isT = d === today;
+        const inner = st === 'sober' ? `<span class="wc-ck">${I.check}</span>` : (st === 'ok' || st === 'warn') ? `<b>${Math.round(g)}g</b>` : `<span class="wc-none">${isT ? '오늘' : ''}</span>`;
+        return `<div class="wc st-${st} ${isT ? 'today' : ''}"><span>${wd}</span>${inner}</div>`; };
+      return `<section class="card week-card"><div class="goal-h"><h4>최근 7일</h4><small>${md(days[0])} – ${md(days[6])}</small></div><div class="wc-grid">${days.map(wc).join('')}</div>
+        <p class="wc-sum">순수 알코올 <b>${r1(w.cur)}g</b> · 그 앞 7일 ${r1(w.prev)}g${w.pct == null ? '' : ` (${w.pct > 0 ? '+' : ''}${w.pct}%)`} · 금주한 날 <b>${w.sober}일</b></p></section>`;
     }
 
     /* ---------- 기록하기: 주류 선택 ---------- */
+    /** 주종별 4열 타일(시안): 작은 이미지 + 이름 + 도수. 즐겨찾기 별은 오른쪽 위 */
     function pcard(p) {
       const ab = store.effAbv(p), fav = store.fav.includes(p.id);
-      return `<div class="pcard" data-act="pick" data-v="${p.id}" role="button" tabindex="0">
-        <span class="ptile"><span class="star ${fav ? 'on' : ''}" data-act="fav" data-v="${p.id}" role="button" aria-label="즐겨찾기">${fav ? '★' : '☆'}</span>${img(store.thumbId(p), 1, { h: SIZE.card, shadowRx: 14 })}</span>
-        <span class="nm">${esc(p.name)}</span>
-        <span class="ab ${ab == null ? 'need' : ''}">${ab == null ? '도수 입력' : Number(ab).toFixed(1) + '%'}</span></div>`;
+      return `<div class="pcard pt" data-act="pick" data-v="${p.id}" role="button" tabindex="0"><span class="star ${fav ? 'on' : ''}" data-act="fav" data-v="${p.id}" role="button" aria-label="즐겨찾기">${fav ? '★' : '☆'}</span>${img(store.thumbId(p), 1, { h: SIZE.pt, shadowRx: 9 })}
+        <span class="nm">${esc(p.name)}</span><span class="ab ${ab == null ? 'need' : ''}">${ab == null ? '도수 입력' : Number(ab).toFixed(1) + '%'}</span></div>`;
+    }
+    /** 즐겨찾기·최근 기록 2열 행: 작은 이미지 + 이름 + "16.5% · 360mL" */
+    function prow(p) {
+      const ab = store.effAbv(p), u = p.units[0], ml = u ? store.effMl(p, u) : null;
+      return `<div class="prow" data-act="pick" data-v="${p.id}" role="button" tabindex="0">${img(store.thumbId(p), 1, { h: SIZE.prow, shadowRx: 9 })}<span class="pr-t"><b>${esc(p.name)}</b><small class="${ab == null ? 'need' : ''}">${ab == null ? '도수 입력' : Number(ab).toFixed(1) + '%'}${ml ? ' · ' + ml + 'mL' : ''}</small></span></div>`;
     }
     function rec() {
       const all = store.allProducts(), q = S.q.trim().toLowerCase();
       let body = '';
-      const sec = (title, list, more) => list.length ? `<div class="sec-h"><h3>${title}</h3>${more ? `<button data-act="cat" data-v="${more}">더보기 ›</button>` : ''}</div><div class="pgrid c4">${list.map(pcard).join('')}</div>` : '';
+      const sec = (title, list, more, kind) => list.length ? `<div class="sec-h"><h3>${title}</h3>${more ? `<button data-act="cat" data-v="${more}">더보기 ›</button>` : ''}</div><div class="pgrid ${kind === 'row' ? 'c2' : 'c4'}">${list.map(kind === 'row' ? prow : pcard).join('')}</div>` : '';
       if (q) {
         const list = all.filter(p => (p.name + ' ' + (p.sub || '')).toLowerCase().includes(q));
-        body = list.length ? `<div class="pgrid c3">${list.map(pcard).join('')}</div>` : '<div class="empty">검색 결과가 없어요.<br>아래에서 직접 추가할 수 있어요.</div>';
+        body = list.length ? `<div class="pgrid c4">${list.map(pcard).join('')}</div>` : `<div class="empty">검색 결과가 없어요.<br><button class="btn ghost sm" data-act="addCustom">＋ 직접 추가</button></div>`;
       } else if (S.cat !== 'all') {
-        body = `<div class="pgrid c3">${all.filter(p => catOf(p) === S.cat).map(pcard).join('')}</div>`;
+        body = `<div class="pgrid c4">${all.filter(p => catOf(p) === S.cat).map(pcard).join('')}<button class="pt add" data-act="addCustom"><span class="plus">＋</span><span class="nm">직접 추가</span></button></div>`;
       } else {
         const fav = store.fav.map(store.getProduct).filter(Boolean), rc = store.recent.map(store.getProduct).filter(Boolean).slice(0, 4);
-        body = sec('★ 즐겨찾기', fav.slice(0, 8), '') + sec('최근 기록', rc, '') + sec('✨ 내가 추가한 술', all.filter(p => p.custom).slice(0, 8), '');
+        body = sec('★ 즐겨찾기', fav.slice(0, 8), '', 'row') + sec('최근 기록', rc, '', 'row')
+          + `<div class="sec-h"><h3>✨ 내가 추가한 술</h3></div><div class="pgrid c4">${all.filter(p => p.custom).slice(0, 7).map(pcard).join('')}<button class="pt add" data-act="addCustom"><span class="plus">＋</span><span class="nm">직접 추가</span></button></div>`;
         CATS.slice(1).forEach(([k, n]) => { body += sec(`${CAT_EMOJI[k] || ''} ${n}`, all.filter(p => catOf(p) === k).slice(0, k === 'soju' ? 8 : 4), k); });   // 소주는 새로·진로 등이 바로 보이도록 8개(2줄), 나머지는 4개
       }
       const es = store.entriesOf(S.recDate), g = store.gOf(S.recDate);
-      return `<div class="sc-head"><button class="icon-btn x" data-act="tab" data-v="cal" aria-label="뒤로">${I.back}</button><span>주류 선택</span></div>
-        <div class="date-pick"><div class="date-now">기록할 날짜 <b>${niceDate(S.recDate)}</b>${S.recDate !== calc.todayS() ? ' <span class="pill warn sm">지난 날짜</span>' : ''}</div>
-          <div class="chips">${[['오늘', 0], ['어제', -1], ['그제', -2]].map(([n, o]) => { const d = calc.addDays(calc.todayS(), o); return `<button class="chip ${S.recDate === d ? 'on' : ''}" data-act="setRecDate" data-v="${d}">${n}</button>`; }).join('')}
-            <label class="chip date-chip ${[0, -1, -2].some(o => calc.addDays(calc.todayS(), o) === S.recDate) ? '' : 'on'}">📅 다른 날짜<input type="date" id="dateIn" value="${S.recDate}" max="${calc.todayS()}"></label></div></div>
+      return `${topbar()}
+        <div class="date-pick"><div class="chips">${[['오늘', 0], ['어제', -1], ['그제', -2]].map(([n, o]) => { const d = calc.addDays(calc.todayS(), o); return `<button class="chip ${S.recDate === d ? 'on' : ''}" data-act="setRecDate" data-v="${d}">${n}</button>`; }).join('')}
+            <label class="chip date-chip ${[0, -1, -2].some(o => calc.addDays(calc.todayS(), o) === S.recDate) ? '' : 'on'}">📅 다른 날짜<input type="date" id="dateIn" value="${S.recDate}" max="${calc.todayS()}"></label></div>${S.recDate !== calc.todayS() ? `<div class="past-row"><span class="pill">지난 날짜</span><span>${niceDate(S.recDate)} 기록 중</span></div>` : ''}</div>
         ${es.length || (store.dayOf(S.recDate) && store.dayOf(S.recDate).sober) ? `<div class="today-bar" data-act="daySheet" data-v="${S.recDate}" role="button"><span>이 날 기록 <b>${es.length}건</b> · 순수 알코올 <b>${r1(g)}g</b></span><span class="sp"></span><span>보기 ›</span></div>` : ''}
-        ${!es.length && S.recDate === calc.todayS() ? `<div class="card sober-card"><div class="sp"><b>오늘 술을 안 마셨나요?</b><small>하루가 지나면 자동으로 금주일이 되지만, 지금 바로 남길 수도 있어요.</small></div><button class="btn ${store.dayOf(S.recDate) && store.dayOf(S.recDate).sober ? 'ghost' : ''} sm" data-act="sober" data-v="${S.recDate}">${store.dayOf(S.recDate) && store.dayOf(S.recDate).sober ? '금주 기록 취소' : '금주했어요!'}</button></div>` : (!es.length && S.recDate < calc.todayS() ? `<div class="note">기록이 없는 날은 자동으로 금주일로 처리돼요. 이 날 마셨다면 아래에서 고르세요.</div>` : '')}
+        ${!es.length && S.recDate === calc.todayS() ? `<div class="card sober-card"><span>오늘 술을 안 마셨나요?</span><button class="btn sm ${store.dayOf(S.recDate) && store.dayOf(S.recDate).sober ? 'ghost' : 'soft'}" data-act="sober" data-v="${S.recDate}">${store.dayOf(S.recDate) && store.dayOf(S.recDate).sober ? '금주 기록 취소' : '금주했어요!'}</button></div>` : ''}
         <label class="search"><span aria-hidden="true">${I.search}</span><input id="q" type="search" placeholder="주류를 검색해 보세요 (예: 참이슬, 카스)" value="${esc(S.q)}" autocomplete="off"></label>
         <div class="chips">${CATS.map(([k, n]) => `<button class="chip ${S.cat === k && !q ? 'on' : ''}" data-act="cat" data-v="${k}">${n}</button>`).join('')}</div>
         ${body}
-        <div class="card add-own"><span class="round">${I.plus}</span><div class="sp"><b>찾으시는 주류가 없나요?</b><small>직접 이름과 도수를 입력하여 추가해 보세요.</small></div><button class="btn white sm" data-act="addCustom">직접 등록</button></div>
-        ${!es.length && S.recDate === calc.todayS() ? `<button class="btn tint block" data-act="sober" data-v="${S.recDate}">${I.leaf}오늘은 금주했어요 (지금 바로 기록)</button>` : ''}`;
+        `;
     }
 
     /* ---------- 분량 선택 화면 ---------- */
@@ -196,19 +204,16 @@
       const tiles = t === 'ml' ? '' : calc.FRACS.map(f => {
         const on = !dr.customMode && Math.abs(dr.qty - f) < 0.005, ml = N.unitMl ? Math.round(f * N.unitMl) : null;
         const g = N.unitMl && N.abv != null ? calc.gramOf(f * N.unitMl, N.abv) : null;
-        return `<button class="tile ${on ? 'on' : ''}" data-act="qty" data-v="${f}"><span class="ptile xs">${img(icon, Math.min(1, f), { flat: true, h: SIZE.tile })}</span><span class="tl"><b>${fmtQty(f)}${TYPE_LABEL[t]}</b> <em>${ml ? (f >= 1 ? ml + 'ml' : '약 ' + ml + 'ml') : '용량 입력'}</em></span><small>${g != null ? '순수 알코올 ' + r1(g) + 'g' : '도수·용량을 입력하세요'}</small></button>`;
-      }).join('') + `<button class="tile wide ${dr.customMode ? 'on' : ''}" data-act="custom"><span class="ptile xs mint"><span class="tile-pen">✎</span></span><span class="tl"><b>직접 입력</b></span><small>${dr.customMode ? '아래 칸에 숫자를 입력하세요' : '1.5병, ¼병처럼 직접 입력'}</small></button>`;
+        return `<button class="tile ${on ? 'on' : ''}" data-act="qty" data-v="${f}"><b>${fmtQty(f)}${TYPE_LABEL[t]}</b><small>${ml ? ml + 'mL' : '용량 입력'}${g != null ? ' · ' + r1(g) + 'g' : ''}</small></button>`;
+      }).join('') + `<button class="tile wide ${dr.customMode ? 'on' : ''}" data-act="custom"><b>직접 입력</b><small>${dr.customMode ? '아래 칸에 숫자를 입력하세요' : '1.5병, ¼병처럼 직접 입력'}</small></button>`;
       const step = t === 'ml' ? 50 : 1;
       return `<div class="screen-in">
         <div class="sc-head"><button class="icon-btn x" data-act="closeAmount" aria-label="뒤로">${I.back}</button><span>음주 기록</span></div>
-        <div class="live-badge"><span class="pill ${dr.date !== calc.todayS() ? 'warn' : 'mint'}">📅 ${niceDate(dr.date)}에 기록${dr.date !== calc.todayS() ? ' · 지난 날짜' : ''}</span> <span class="pill ghost"><i class="dot ok"></i>실시간 순수 알코올 계산</span></div>
+        <div class="live-badge"><span class="pill ${dr.date !== calc.todayS() ? 'warn' : ''}">📅 ${niceDate(dr.date)}에 기록${dr.date !== calc.todayS() ? ' · 지난 날짜' : ''}</span></div>
         <div class="amount-grid"><div class="amount-left">
-        <section class="card hero"><div class="pic" id="heroPic">${live.hero}</div>
-          <h2>${esc(p.name)}</h2>
-          <div class="chips-row"><span class="pill mint">${esc(p.sub || CAT_NAME[p.cat])}</span>
-            <label class="pill in"><span class="k">도수</span><input id="abvIn" inputmode="decimal" class="${N.abv == null ? 'need' : ''}" value="${dr.abv == null ? '' : dr.abv}" placeholder="입력"><span class="u">%</span></label>
-            ${t === 'ml' ? '' : `<label class="pill in"><span class="k">용량</span><input id="mlIn" inputmode="decimal" class="${!N.unitMl ? 'need' : ''}" value="${dr.unitMl || ''}" placeholder="입력"><span class="u">ml</span></label>`}</div>
-          <div class="badge-row">${stBadge}</div></section>
+        <section class="card hero2"><div class="pic" id="heroPic">${live.hero}</div><div class="hero-info"><small>${esc(p.sub || CAT_NAME[p.cat])}</small><h2>${esc(p.name)}</h2><div class="badge-row">${stBadge}</div></div></section>
+        <div class="in-grid"><label class="inbox"><span>도수 (%)</span><input id="abvIn" inputmode="decimal" class="${N.abv == null ? 'need' : ''}" value="${dr.abv == null ? '' : dr.abv}" placeholder="입력"></label>
+          ${t === 'ml' ? '' : `<label class="inbox"><span>용량 (mL)</span><input id="mlIn" inputmode="decimal" class="${!N.unitMl ? 'need' : ''}" value="${dr.unitMl || ''}" placeholder="입력"></label>`}</div>
         <div class="note">${esc(p.note || '')}${p.src ? ` <a href="${esc(p.src)}" target="_blank" rel="noopener noreferrer">출처</a>` : ''} 제품·출시 시기에 따라 다를 수 있으니 라벨을 확인해 수정해 주세요. 이미지는 실제 제품과 다를 수 있습니다.</div></div>
         <div class="amount-right">
         <div class="amt-title"><h3>마신 양을 선택하세요</h3><p>순수 알코올 양(g)이 자동 환산됩니다</p></div>
@@ -297,12 +302,14 @@
     function compareCard(rows, prevName, hasPrev) {
       if (!hasPrev) return `<div class="empty tight">${prevName} 기록이 없어 비교할 수 없어요.</div>`;
       return rows.map(x => {
-        const diff = Math.round((x.cur - x.prev) * 10) / 10, mx = Math.max(x.cur, x.prev, 1), dir = diff === 0 ? 'same' : diff > 0 ? 'up' : 'down';
+        const diff = Math.round((x.cur - x.prev) * 10) / 10, dir = diff === 0 ? 'same' : diff > 0 ? 'up' : 'down';
         const good = diff === 0 ? '' : (dir === 'up') === !!x.moreIsGood ? 'good' : 'bad', pct = x.prev ? Math.round(Math.abs(diff) / x.prev * 100) : null;
-        const word = diff === 0 ? '같아요' : `${dir === 'up' ? '▲ 늘었어요' : '▼ 줄었어요'} (${diff > 0 ? '+' : '−'}${Math.abs(diff)}${x.unit}${pct != null ? ', ' + pct + '%' : ''})`;
-        return `<div class="cmp"><div class="cmp-h"><b>${x.label}</b><span class="cmp-d ${good}">${word}</span></div>
-          <div class="cmp-bar"><span>${prevName}</span><div class="trk"><i class="prev" style="width:${Math.max(2, x.prev / mx * 100)}%"></i></div><em>${x.prev}${x.unit}</em></div>
-          <div class="cmp-bar"><span>${x.curName}</span><div class="trk"><i class="cur ${good}" style="width:${Math.max(2, x.cur / mx * 100)}%"></i></div><em>${x.cur}${x.unit}</em></div></div>`;
+        const word = diff === 0 ? '변화 없음' : `${dir === 'up' ? '▲ +' : '▼ −'}${Math.abs(diff)}${x.unit}${pct != null ? ' (' + pct + '%)' : ''}`;
+        let bar;
+        if (dir === 'down') bar = `<i class="s-dec ${good}" style="width:${Math.max(2, x.cur / x.prev * 100)}%"></i>`;
+        else if (dir === 'up') { const pp = Math.min(100, x.prev / x.cur * 100); bar = `<i class="s-prev" style="width:${pp}%"></i><i class="s-inc ${good}" style="width:${Math.max(2, 100 - pp)}%"></i>`; }
+        else bar = `<i class="s-prev" style="width:100%"></i>`;
+        return `<div class="cmp2"><div class="cmp2-top"><div class="cmp2-l"><b>${x.label}</b><small>${x.prev}${x.unit} → ${x.cur}${x.unit}</small></div><span class="cmp2-p ${good || 'same'}">${word}</span></div><div class="cmp2-track">${bar}</div></div>`;
       }).join('');
     }
     function lineChart(pts) {
@@ -322,16 +329,17 @@
       const hasPrev = ps.drink.length > 0 || ps.sober.length > 0, curName = S.statOff === 0 ? (S.statP === 'week' ? '이번 주' : S.statP === 'month' ? '이번 달' : '올해') : '선택 기간';
       const rows = [{ label: '순수 알코올', cur: r1(s.total), prev: r1(ps.total), unit: 'g' }, { label: '마신 날', cur: s.drink.length, prev: ps.drink.length, unit: '일' }, { label: '경고', cur: s.warn, prev: ps.warn, unit: '회' }, { label: '금주한 날', cur: s.sober.length, prev: ps.sober.length, unit: '일', moreIsGood: true }].map(x => Object.assign(x, { curName }));
       const trend = !hasPrev ? '' : ps.total ? `${prevName}보다 순수 알코올 ${delta === 0 ? '변화 없음' : (delta > 0 ? '+' : '−') + Math.abs(delta) + '%'}` : `${prevName}에는 마신 기록이 없어요`;
-      const kpi = (label, val, unit, sub, ic, cls) => `<div class="kpi ${cls || ''}"><div class="kpi-top"><small>${label}</small>${ic ? `<span class="kic">${I[ic]}</span>` : ''}</div><b>${val}</b>${unit ? `<em>${unit}</em>` : ''}${sub ? `<small class="ks">${sub}</small>` : ''}</div>`;
+      const kpi = (label, val, unit, cls) => `<div class="kpi ${cls}"><small>${label}</small><b>${val}${unit ? `<em>${unit}</em>` : ''}</b></div>`;
       return `${topbar()}
-        <div class="page-head"><div><small>밸런스 리포트</small><h1>음주 통계</h1></div><div class="seg">${[['week', '주'], ['month', '월'], ['year', '년']].map(([k, n]) => `<button class="${S.statP === k ? 'on' : ''}" data-act="statP" data-v="${k}">${n}</button>`).join('')}</div></div>
-        <div class="range-nav"><button class="icon-btn" data-act="statOff" data-v="-1" aria-label="이전">${I.prev}</button><button class="range-label" data-act="rangePick" aria-label="기간 선택 달력 열기">${I.cal}${r.label}<small class="rl-hint">달력 열기 ▾</small></button><button class="icon-btn" data-act="statOff" data-v="1" aria-label="다음" ${S.statOff >= 0 ? 'disabled' : ''}>${I.next}</button></div>
-        <section class="card note-card soft tone-${cm.tone}"><span class="round">${I.leaf}</span><div><h4>${esc(r.label)} 요약</h4><p class="cmt">${esc(cm.text)}</p>${trend ? `<small class="sub">${esc(trend)}${s.abvAvg != null ? ` · 평균 도수 ${r1(s.abvAvg)}%` : ''}</small>` : (s.abvAvg != null ? `<small class="sub">평균 도수 ${r1(s.abvAvg)}%</small>` : '')}</div></section>
-        <div class="kpis four">${kpi('음주 횟수', s.drink.length, '회', `기간 중 ${rate}%`, 'glass')}${kpi('순수 알코올', r1(s.total), 'g', '', 'drop')}
-          ${kpi('경고', s.warn, '회', s.warn ? '이유는 캘린더에서' : '경고 없음', 'bell', s.warn ? 'warn' : '')}${kpi('금주 기록', s.sober.length, '일', '', 'check')}</div>
-        <div class="stat-grid"><section class="card"><h3 class="card-h">${prevName}과 비교</h3><p class="card-p">${hasPrev ? '회색은 ' + prevName + ', 색 막대는 ' + curName + '이에요' : ''}</p>${compareCard(rows, prevName, hasPrev)}</section>
+        <section class="card stat-top">
+          <div class="st-nav"><button class="icon-btn" data-act="statOff" data-v="-1" aria-label="이전">${I.prev}</button><button class="range-label" data-act="rangePick" aria-label="기간 선택 달력 열기">${I.cal}${r.label}<small class="rl-hint">달력 열기 ▾</small></button><button class="icon-btn" data-act="statOff" data-v="1" aria-label="다음" ${S.statOff >= 0 ? 'disabled' : ''}>${I.next}</button></div>
+          <div class="seg">${[['week', '주'], ['month', '월'], ['year', '년']].map(([k, n]) => `<button class="${S.statP === k ? 'on' : ''}" data-act="statP" data-v="${k}">${n}</button>`).join('')}</div>
+          <div class="st-sum tone-${cm.tone}"><p class="cmt">${esc(cm.text)}</p>${trend ? `<small class="sub">${esc(trend)}${s.abvAvg != null ? ` · 평균 도수 ${r1(s.abvAvg)}%` : ''}</small>` : (s.abvAvg != null ? `<small class="sub">평균 도수 ${r1(s.abvAvg)}%</small>` : '')}</div>
+        </section>
+        <div class="kpis four">${kpi('음주 횟수', s.drink.length, '회', 'k-blue')}${kpi('순수 알코올', r1(s.total), 'g', 'k-amber')}${kpi('경고', s.warn, '회', 'k-red')}${kpi('금주 기록', s.sober.length, '일', 'k-sober')}</div>
+        <div class="stat-grid"><section class="card"><div class="cmp-title"><h3 class="card-h">${prevName}과 비교</h3>${hasPrev ? `<small>${prevName} → ${curName}</small>` : ''}</div>${compareCard(rows, prevName, hasPrev)}</section>
         <section class="card"><h3 class="card-h">음주 습관 변화 추이</h3><p class="card-p">최근 12주, 7일 합계(g)</p>${lineChart(wk)}</section>
-        <section class="card"><h3 class="card-h">자주 마신 제품 TOP 3</h3>${prods.length ? prods.map((p, i) => `<div class="top-row"><span class="ptile xs">${img(p.icon, 1, { h: SIZE.stat, shadowRx: 9 })}</span><div class="sp"><div class="top-t"><b>${i + 1}. ${esc(p.name)}</b><b>${r1(p.g)}g</b></div><small>${esc(CAT_NAME[p.cat] || '')} · 총 ${p.n}회 기록</small><div class="bar"><i style="width:${p.g / mxp * 100}%"></i></div></div></div>`).join('') : '<div class="empty">기록이 없어요.</div>'}</section></div>
+        <section class="card"><h3 class="card-h">자주 마신 제품 TOP 3</h3>${prods.length ? prods.map((p, i) => `<div class="top2"><span>${i + 1}. ${esc(p.name)}</span><small>${p.n}회 · ${r1(p.g)}g</small></div>`).join('') : '<div class="empty tight">이 기간에 기록이 없어요.</div>'}</section></div>
         <div class="disc">기록하지 않은 날은 첫 기록일 이후부터 자동으로 금주일로 계산해요(오늘은 하루가 끝나야 반영). 마신 날을 기록하지 않으면 금주로 잘못 집계될 수 있어요.</div>`;
     }
 
@@ -358,13 +366,14 @@
     /* ---------- 설정 ---------- */
     function settings() {
       const pf = store.profile, info = ctx.storageInfo();
-      return `${topbar()}<div class="page-head"><div><h1>설정</h1></div></div>
+      const sexLabel = { female: '여성', male: '남성' }[pf.sex] || '', ageNow = calc.ageFrom(pf.birthYear, pf.birthMonth, pf.birthDay) || pf.age;
+      return `${topbar()}
         ${accountCard()}
         <section class="card"><h3 class="card-h">화면 테마</h3><div class="note">이 기기에서만 적용돼요.</div>
-          <div class="chips">${[['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button class="chip ${ctx.theme() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
-          <div class="note mt12">화면 크기 (우측 상단 "가" 버튼으로도 바꿀 수 있어요)</div>${scaleChips()}</section>
-        <section class="card"><h3 class="card-h">내 정보 <small>건강 기준 선택용</small></h3><div class="note">${ctx.cloud && ctx.cloud.loggedIn ? '이 정보는 내 계정(클라우드)에 저장됩니다. <b>친구에게는 성별 설정만 보이고, 나이·생일·임신 설정은 공유되지 않습니다.</b>' : '이 정보는 이 기기(또는 내 서버)에만 저장되며 외부로 전송되지 않습니다.'} 선택하지 않으면 더 낮은(보수적인) 기준을 사용합니다.</div>
-          <div class="field"><span>성별</span><div class="chips">${[['unset', '선택 안 함'], ['female', '여성'], ['male', '남성']].map(([k, n]) => `<button class="chip ${pf.sex === k ? 'on' : ''}" data-act="sex" data-v="${k}">${n}</button>`).join('')}</div></div>
+          <div class="seg">${[['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button class="${ctx.theme() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div></section>
+        <section class="card"><h3 class="card-h">화면 크기</h3><div class="note">우측 상단 "가" 버튼으로도 바꿀 수 있어요.</div>${scaleChips()}</section>
+        <section class="card"><div class="card-h-row"><h3 class="card-h">내 정보</h3><small class="ci">${[sexLabel, ageNow ? '만 ' + ageNow + '세' : ''].filter(Boolean).join(' · ')}</small></div><div class="note">${ctx.cloud && ctx.cloud.loggedIn ? '이 정보는 내 계정(클라우드)에 저장됩니다. <b>친구에게는 성별 설정만 보이고, 나이·생일·임신 설정은 공유되지 않습니다.</b>' : '이 정보는 이 기기(또는 내 서버)에만 저장되며 외부로 전송되지 않습니다.'} 선택하지 않으면 더 낮은(보수적인) 기준을 사용합니다.</div>
+          <div class="field"><span>성별</span><div class="seg">${[['female', '여성'], ['male', '남성'], ['unset', '선택 안 함']].map(([k, n]) => `<button class="${pf.sex === k ? 'on' : ''}" data-act="sex" data-v="${k}">${n}</button>`).join('')}</div></div>
           ${birthFields(pf)}
           <label class="chk"><input type="checkbox" id="pregIn" ${pf.pregnant ? 'checked' : ''}> 임신 중이거나 임신을 계획 중입니다</label></section>
         <section class="card"><h3 class="card-h">주간 목표 <small>비워 두면 목표 없음</small></h3><div class="note">이번 주(일~토) 기준으로 캘린더에 진행 막대가 나와요. 숫자는 내가 정하는 값이에요.</div>
@@ -390,20 +399,20 @@
       const months = '<option value="">월</option>' + Array.from({ length: 12 }, (_, i) => i + 1).map(m => opt(m, pf.birthMonth, m + '월')).join('');
       const days = '<option value="">일</option>' + Array.from({ length: 31 }, (_, i) => i + 1).map(d => opt(d, pf.birthDay, d + '일')).join('');
       const age = calc.ageFrom(pf.birthYear, pf.birthMonth, pf.birthDay), hasBd = pf.birthMonth && pf.birthDay;
-      const hint = age ? `만 ${age}세${hasBd ? ' · 생일에는 달력에 🎂로 표시돼요' : ' · 월·일까지 고르면 생일이 달력에 표시돼요'}` : (pf.age ? `이전에 입력한 나이: ${esc(pf.age)}세 · 년도를 고르면 바뀌어요` : '년도를 고르면 나이가 계산되고, 월·일까지 고르면 생일이 달력에 🎂로 표시돼요');
+      const hint = age ? `만 ${age}세${hasBd ? ' · 생일에는 달력에 하트(♥)로 표시돼요' : ' · 월·일까지 고르면 생일이 달력에 하트로 표시돼요'}` : (pf.age ? `이전에 입력한 나이: ${esc(pf.age)}세 · 년도를 고르면 바뀌어요` : '년도를 고르면 나이가 계산되고, 월·일까지 고르면 생일이 달력에 하트(♥)로 표시돼요');
       return `<div class="field"><span>생년월일 (선택)</span><div class="birth-row"><select id="birthY" aria-label="태어난 해">${years}</select><select id="birthM" aria-label="태어난 달">${months}</select><select id="birthD" aria-label="태어난 날">${days}</select></div><small class="sub">${hint}</small></div>`;
     }
 
     /* ---------- 첫 실행: ① 로그인(선택) → ② 내 정보. 한 번 끝내면 다시 묻지 않음 ---------- */
     function onboard() {
       const pf = store.profile, step = ctx.onboardStep(), inv = ctx.pendingInvite();
-      if (step === 'login') return `<div class="onboard"><div class="ob-logo">🍃</div><div class="ob-step">1 / 2</div><h1>드링크 밸런스에 오신 걸 환영해요</h1>
+      if (step === 'login') return `<div class="onboard"><div class="ob-top"><span class="ob-logo">${I.leaf}</span><span class="ob-step">1 / 2</span></div><h1>드링크 밸런스에 오신 걸 환영해요</h1>
         <p class="sub">로그인하면 기록과 사진이 내 계정에 안전하게 보관되고 친구와 공유할 수 있어요. 처음 한 번만 하면 돼요.</p>${inv ? `<div class="note">친구 초대를 받으셨네요(코드 ${esc(inv)}). 로그인하면 이어서 친구 요청을 보낼 수 있어요.</div>` : ''}
         <label class="field"><span>이메일</span><input id="emailIn" type="email" autocomplete="email" placeholder="you@example.com"></label>
         <label class="field"><span>비밀번호 (6자 이상)</span><input id="pwIn" type="password" autocomplete="current-password"></label>
         <div class="row gap8"><button class="btn" data-act="login">로그인</button><button class="btn ghost" data-act="signup">새로 가입</button></div>
         <button class="linkbtn" data-act="obSkip">로그인 없이 이 기기에서만 쓰기 ›</button></div>`;
-      return `<div class="onboard"><div class="ob-logo">🍃</div><div class="ob-step">${ctx.cloud && ctx.cloud.configured ? '2 / 2' : '시작하기 전에'}</div><h1>내 정보를 알려 주세요</h1>
+      return `<div class="onboard"><div class="ob-top">${ctx.cloud && ctx.cloud.configured && !ctx.cloud.loggedIn ? `<button class="icon-btn" data-act="obBack" aria-label="뒤로">${I.back}</button>` : `<span class="ob-logo">${I.leaf}</span>`}<span class="ob-step">${ctx.cloud && ctx.cloud.configured ? '2 / 2' : '시작하기 전에'}</span></div><h1>내 정보를 알려 주세요</h1>
         <p class="sub">음주 위험 기준(하루·주간 참고 기준)을 나에게 맞추는 데만 써요. 모두 선택이고, 나중에 설정에서 바꿀 수 있어요.</p>
         <div class="field"><span>성별</span><div class="chips">${[['female', '여성'], ['male', '남성'], ['unset', '선택 안 함']].map(([k, n]) => `<button class="chip ${pf.sex === k ? 'on' : ''}" data-act="sex" data-v="${k}">${n}</button>`).join('')}</div></div>
         ${birthFields(pf)}
@@ -451,14 +460,14 @@
           <div class="disc">${esc(GUIDE.DISCLAIMER)}</div>`;
       }
       const list = fr.list || [], acc = list.filter(f => f.status === 'accepted'), inc = list.filter(f => f.status === 'pending' && f.direction === 'incoming'), out = list.filter(f => f.status === 'pending' && f.direction === 'outgoing');
-      const row = (f, btns) => `<div class="ent"><div class="t"><b>${esc(f.name)}</b><span>코드 ${esc(f.code)}</span></div>${btns}</div>`;
+      const row = (f, btns, tone) => `<div class="frow"><span class="av ${tone}">${esc(String(f.name || '?').slice(0, 1))}</span><div class="t"><b>${esc(f.name)}</b><small>코드 ${esc(f.code)}</small></div><div class="fbtns">${btns}</div></div>`;
       return `<div class="sc-head"><button class="icon-btn x" data-act="tab" data-v="set" aria-label="뒤로">${I.back}</button><span>친구</span></div>
         <section class="card"><div class="card-h-row"><h3 class="card-h">친구 추가</h3><button class="plus-btn" data-act="shareInvite" aria-label="친구 초대 링크 보내기" title="친구 초대 링크 보내기">＋</button></div><div class="note">친구에게 받은 친구 코드를 입력하세요. 초대 링크로 들어오면 코드가 자동으로 입력돼요. 상대가 수락하면 서로의 기록과 사진이 보여요.</div>
           <div class="row gap8"><input id="fcode" class="grow" placeholder="친구 코드" value="${esc(fr.prefill || '')}" autocapitalize="characters" autocomplete="off"><button class="btn sm" data-act="friendAdd">요청 보내기</button></div></section>
         ${fr.err ? `<div class="alert"><div class="alert-txt">${esc(fr.err)}</div></div>` : ''}
-        ${inc.length ? `<section class="card"><h3 class="card-h">받은 요청</h3>${inc.map(f => row(f, `<button class="btn sm" data-act="friendAccept" data-v="${f.friend_id}">수락</button><button class="btn ghost sm" data-act="friendRemove" data-v="${f.friend_id}">거절</button>`)).join('')}</section>` : ''}
-        <section class="card"><h3 class="card-h">내 친구 (${acc.length})</h3>${acc.length ? acc.map(f => row(f, `<button class="btn soft sm" data-act="friendOpen" data-v="${f.friend_id}">기록 보기</button><button class="btn ghost sm" data-act="friendRemove" data-v="${f.friend_id}">끊기</button>`)).join('') : `<div class="empty tight">${fr.list ? '아직 친구가 없어요.' : '불러오는 중…'}</div>`}</section>
-        ${out.length ? `<section class="card"><h3 class="card-h">보낸 요청</h3>${out.map(f => row(f, `<span class="sub">수락 대기 중</span><button class="btn ghost sm" data-act="friendRemove" data-v="${f.friend_id}">취소</button>`)).join('')}</section>` : ''}`;
+        ${inc.length ? `<section class="card"><h3 class="card-h">받은 요청 <span class="cnt violet">${inc.length}</span></h3>${inc.map(f => row(f, `<button class="btn sm" data-act="friendAccept" data-v="${f.friend_id}">수락</button><button class="btn ghost sm" data-act="friendRemove" data-v="${f.friend_id}">거절</button>`, 'violet')).join('')}</section>` : ''}
+        <section class="card"><h3 class="card-h">내 친구 <span class="cnt blue">${acc.length}</span></h3>${acc.length ? acc.map(f => row(f, `<button class="btn soft sm blue" data-act="friendOpen" data-v="${f.friend_id}">기록 보기</button><button class="btn ghost sm" data-act="friendRemove" data-v="${f.friend_id}">끊기</button>`, 'blue')).join('') : `<div class="empty tight">${fr.list ? '아직 친구가 없어요.' : '불러오는 중…'}</div>`}</section>
+        ${out.length ? `<section class="card"><h3 class="card-h">보낸 요청 <span class="cnt red">${out.length}</span></h3>${out.map(f => row(f, `<span class="wait">수락 대기 중</span><button class="btn ghost sm" data-act="friendRemove" data-v="${f.friend_id}">취소</button>`, 'red')).join('')}</section>` : ''}`;
     }
 
     return { scaleSheet, onboard, rangePicker, fphotoView, friends, photoView, nav, cal, rec, amount, amountLive, day, warn, custom, stats: statsView, report, settings };

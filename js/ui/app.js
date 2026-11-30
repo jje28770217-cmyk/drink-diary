@@ -84,6 +84,7 @@
       case 'pickDay': { const sun = d => calc.addDays(d, -calc.parse(d).getDay()), base = sun(calc.todayS()); S.statOff = Math.round((calc.parse(sun(v)) - calc.parse(base)) / 604800000); closeSheet(); render(); break; }
       case 'pickToday': S.statOff = 0; closeSheet(); render(); break;
       case 'shareInvite': shareInvite(); break;
+      case 'obBack': lsSet(SKIP_KEY, ''); render(); root.scrollTo(0, 0); break;
       case 'obSkip': lsSet(SKIP_KEY, '1'); render(); root.scrollTo(0, 0); break;
       case 'obDone': store.setProfile({ onboarded: true }); lsSet(OB_KEY, '1'); S.tab = 'cal'; render(); root.scrollTo(0, 0); handleInvite(); break;
       case 'printPdf': toast('인쇄 창이 열리면 "PDF로 저장"을 선택하세요'); root.setTimeout(() => root.print(), 350); break;
@@ -192,7 +193,7 @@
     if (printing) return; printing = true;
     wasDark = doc.documentElement.getAttribute('data-theme') === 'dark';
     if (wasDark) { doc.documentElement.setAttribute('data-theme', 'light'); if (S.tab === 'stats' && views) render(); }   // 통계의 선 그래프 색은 그릴 때 정해지므로 다시 그림
-    doc.body.setAttribute('data-print-date', calc.todayS());
+    doc.body.setAttribute('data-print-date', calc.todayS() + ' · ' + ({ cal: '월간 음주 기록 리포트', stats: '음주 통계', report: '월간 건강 리포트' }[S.tab] || '화면 저장'));
   });
   root.addEventListener('afterprint', () => {
     if (!printing) return; printing = false;
